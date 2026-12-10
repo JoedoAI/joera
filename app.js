@@ -509,6 +509,42 @@ async function createCourse() {
   S.courses.push(c); save(); if (draft.handle) await IDB.set('dir:' + c.id, draft.handle);
   closeModal(); FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 2, 70); toast('peak', 'Course added', `${c.sections.length} section${c.sections.length === 1 ? '' : 's'}`); go('course', c.id);
 }
+/* ---------------- Imports from the JoEra Chrome extension ---------------- */
+const seenImports = new Set();
+let incoming = null;
+window.addEventListener('message', e => {
+  if (e.source !== window || e.origin !== location.origin || e.data?.joera !== 'import') return;
+  const p = e.data.payload; window.postMessage({ joera: 'ack', id: p.id }, location.origin);
+  if (seenImports.has(p.id)) return; seenImports.add(p.id); importModal(p);
+});
+window.postMessage({ joera: 'hello' }, location.origin);
+function importModal(p) {
+  const key = p.url || '';
+  const sections = p.sections
+    ? p.sections.map(sx => ({ id: hash('x:' + key + '|' + sx.title), title: sx.title, lessons: sx.lessons.map((l, i) => ({ id: hash('x:' + key + '|' + sx.title + '|' + i + '|' + l.title), title: l.title, dur: l.dur || 0, siteDone: !!l.done })) }))
+    : parseCurriculum(p.raw || '');
+  const n = sections.reduce((a, x) => a + x.lessons.length, 0), done = sections.reduce((a, x) => a + x.lessons.filter(l => l.siteDone).length, 0);
+  const old = key && S.courses.find(c => !c.deleted && c.url === key);
+  incoming = { p, sections, old };
+  modal(`<h3>${old ? 'Update course' : 'New course from ' + esc(p.source || 'the web')}</h3>
+    ${old ? `<div class="hint">Already in JoEra as <b>${esc(old.title)}</b>. The outline is refreshed; lessons you already marked stay marked.</div>` : `<label>Course name</label><input type="text" id="iTitle" value="${esc(p.title || '')}">`}
+    <div class="preview">${n ? `<b>${sections.length} section${sections.length === 1 ? '' : 's'} · ${n} lesson${n === 1 ? '' : 's'}</b><br>` + sections.slice(0, 30).map(x => `• ${esc(x.title)} <span class="hint">(${x.lessons.length})</span>`).join('<br>') : 'No lessons found on that page.'}</div>
+    ${done ? `<label class="chkline"><input type="checkbox" id="iDone" checked> Also mark the ${done} lesson${done === 1 ? '' : 's'} you finished on ${esc(p.source)} as done</label>` : ''}
+    ${p.note ? `<div class="hint">${esc(p.note)}</div>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="importGo" ${n ? '' : 'disabled'}>${ico(old ? 'refresh' : 'plus')} ${old ? 'Update course' : 'Add course'}</button><button class="btn ghost" data-act="close">Cancel</button></div>`);
+}
+function importGo() {
+  const { p, sections, old } = incoming; const markDone = $('#iDone')?.checked;
+  const doneIds = sections.flatMap(x => x.lessons.filter(l => l.siteDone).map(l => l.id));
+  sections.forEach(x => x.lessons.forEach(l => delete l.siteDone));
+  let c = old;
+  if (c) { c.sections = sections; c.updatedAt = now(); }
+  else { c = { id: uid(), title: ($('#iTitle')?.value || p.title || 'Online course').trim(), type: 'online', url: p.url || '', root: '', emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)], sections, createdAt: now(), updatedAt: now() }; S.courses.push(c); }
+  save(); closeModal(); incoming = null;
+  toast('peak', old ? 'Course updated' : 'Course added', `${sections.length} section${sections.length === 1 ? '' : 's'} from ${p.source || 'the web'}`);
+  go('course', c.id);
+  if (markDone && doneIds.length) setTimeout(() => setLessons(c.id, doneIds, true), 400); else { FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 2, 70); }
+}
 function editModal(c) {
   modal(`<h3>Edit course</h3><label>Name</label><input type="text" id="eTitle" value="${esc(c.title)}">
     <label>Link</label><input type="url" id="eUrl" dir="ltr" value="${esc(c.url || '')}">
@@ -555,6 +591,7 @@ document.addEventListener('click', async e => {
     case 'close': closeModal(); break;
     case 'pick': pickFolder(); break;
     case 'create': createCourse(); break;
+    case 'importGo': importGo(); break;
     case 'back': go('courses'); break;
     case 'courseDone': { const ids = c.sections.flatMap(x => x.lessons.map(l => l.id)), all = ids.every(id => isDone(c.id, id));
       if (confirm(all ? 'Mark every lesson in this course as not done?' : `Mark all ${ids.length} lessons in "${c.title}" as done?`)) setLessons(c.id, ids, !all, e); break; }
