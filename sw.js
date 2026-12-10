@@ -1,4 +1,4 @@
-const CACHE = 'joera-v14';
+const CACHE = 'joera-v15';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icons.js', 'plexus.js'];
 const PASS = ['googleapis.com', 'accounts.google.com', 'gstatic.com'];
 

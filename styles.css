@@ -436,3 +436,12 @@ h1,h2,h3,.sec-h b,.ccard h3,.next b,.levelup h1,.hero h1{font-weight:600}
   .cbar,.lbar{flex-wrap:wrap}.cbar .btn,.lbar .btn{width:100%;justify-content:center}
   .lhead .st b{font-size:17px}
 }
+/* next-lesson card: one line per fact, nothing wraps */
+.next .t{display:flex;flex-direction:column;gap:3px}
+.next .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next .t .kick{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--glow)}
+.next .t b{font-size:16px;color:var(--ice)}
+.next .t .sec{font-size:13px;color:var(--muted)}
+.next .prow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.next .prow .pbar{flex:1;margin:0}
+.next .prow span{font-family:var(--f-num);font-weight:600;font-size:13px;color:var(--ice)}

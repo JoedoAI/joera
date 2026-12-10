@@ -121,15 +121,23 @@ const Plexus = (() => {
         n.x = n.sx + (n.tx - n.sx) * k + br; n.y = n.sy + (n.ty - n.sy) * k + Math.cos(t / 1700 + n.ph) * 1.1 * (still ? 0 : 1); n.k = k;
         n.hot = ptr ? Math.max(0, 1 - Math.hypot(n.x - ptr[0], n.y - ptr[1]) / 110) : 0;
       }
+      // arrows: the polygons themselves glow, with a soft blue band rising through them
+      const arr = !!geo.heads, wy = arr ? H * (1.15 - ((t / 2600) % 1.5)) : 0;
+      if (arr) {
+        g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(12px)'; g.fillStyle = 'rgba(70,130,255,.16)'; g.beginPath();
+        for (const [a, b, c] of geo.tris) { const A = nodes[a], B = nodes[b], C = nodes[c]; g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(C.x, C.y); g.closePath(); }
+        g.fill(); g.restore();
+      }
       // faces
       for (const [a, b, c] of geo.tris) {
         const A = nodes[a], B = nodes[b], C = nodes[c], cx = (A.x + B.x + C.x) / 3, cy = (A.y + B.y + C.y) / 3, k = Math.min(A.k, B.k, C.k);
         const lit = (cx > geo.light ? .55 : .3) + (1 - cy / H) * .5 + ((a * 7 + b * 13 + c) % 10) / 40;
-        g.fillStyle = `rgba(${BLUE},${(.05 + lit * .16) * alphaAt(cy) * k})`; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(C.x, C.y); g.closePath(); g.fill();
+        const band = arr && !still ? Math.max(0, 1 - Math.abs(cy - wy) / (H * .14)) * (.6 + ((a * 5 + c) % 7) / 14) : 0;
+        g.fillStyle = band > .02 ? `rgba(110,170,255,${(.05 + lit * .16 + band * .32) * alphaAt(cy) * k})` : `rgba(${BLUE},${(.05 + lit * .16) * alphaAt(cy) * k})`; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(C.x, C.y); g.closePath(); g.fill();
       }
       // links
       g.lineWidth = .7;
-      for (const [u, v] of edges) { const A = nodes[u], B = nodes[v], y = (A.y + B.y) / 2, hot = Math.max(A.hot, B.hot); g.strokeStyle = `rgba(${hot > .05 ? ICE : '120,175,255'},${(.18 + (1 - y / H) * .32 + hot * .5) * alphaAt(y) * Math.min(A.k, B.k)})`; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); }
+      for (const [u, v] of edges) { const A = nodes[u], B = nodes[v], y = (A.y + B.y) / 2, hot = Math.max(A.hot, B.hot, arr && !still ? Math.max(0, 1 - Math.abs(y - wy) / (H * .1)) * .7 : 0); g.strokeStyle = `rgba(${hot > .05 ? ICE : '120,175,255'},${(.18 + (1 - y / H) * .32 + hot * .5) * alphaAt(y) * Math.min(A.k, B.k)})`; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); }
       // nodes
       for (const n of nodes) { const a = alphaAt(n.y) * (.45 + (1 - n.y / H) * .55 + n.hot * .6) * (n.tw && !still ? .6 + .4 * Math.sin(t / 500 + n.ph) : 1); g.fillStyle = `rgba(${ICE},${a})`; g.beginPath(); g.arc(n.x, n.y, n.tw ? 1.8 : 1.15, 0, 6.28); g.fill(); }
       // trail + climber + flag
@@ -147,7 +155,7 @@ const Plexus = (() => {
         g.fillStyle = `rgba(${full ? ICE : '120,175,255'},${fa * (full ? .9 : .5)})`; g.beginPath(); g.moveTo(fx, fy - fs * 1.6); g.lineTo(fx + fs * 1.1, fy - fs * 1.25 + wave); g.lineTo(fx, fy - fs * .9); g.closePath(); g.fill();
       }
       // arrow tips flare
-      if (geo.heads && !still) for (const [x, y, i] of geo.heads) { const k = ease(Math.min(1, Math.max(0, (t - (Math.abs(x - W / 2) / W) * 700) / 1500))); const r = 22 + Math.sin(t / 300 + i) * 4, gy = y + H * .9 * (1 - k); const gr = g.createRadialGradient(x, gy, 0, x, gy, r); gr.addColorStop(0, `rgba(${ICE},${.85 * k})`); gr.addColorStop(1, `rgba(${ICE},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, gy, r, 0, 6.28); g.fill(); }
+      if (false) for (const [x, y, i] of geo.heads) { const k = ease(Math.min(1, Math.max(0, (t - (Math.abs(x - W / 2) / W) * 700) / 1500))); const r = 22 + Math.sin(t / 300 + i) * 4, gy = y + H * .9 * (1 - k); const gr = g.createRadialGradient(x, gy, 0, x, gy, r); gr.addColorStop(0, `rgba(${ICE},${.85 * k})`); gr.addColorStop(1, `rgba(${ICE},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, gy, r, 0, 6.28); g.fill(); }
       // rising dust
       for (const d of dust) { if (!still) { d.y -= d.v; d.x += Math.sin(t / 2000 + d.ph) * .15; if (d.y < -4) { d.y = H + 4; d.x = Math.random() * W; } } g.fillStyle = `rgba(${ICE},${(.25 + .35 * Math.sin(t / 700 + d.ph) ** 2) * (1 - d.y / H * .6)})`; g.fillRect(d.x, d.y, d.s, d.s); }
       if (still) { raf = 0; return; }
