@@ -374,3 +374,15 @@ body{font-size:15px}
 .addcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed;color:var(--muted);font:inherit;text-align:center;padding:24px}
 .addcard .ico{font-size:28px;color:var(--glow)}.addcard span{font-family:var(--f-num);font-size:17px;color:var(--text)}.addcard small{max-width:26ch;line-height:1.5}
 .addcard:hover{border-color:var(--edge-hi);color:var(--text)}
+
+/* Installed desktop app with the title bar hidden: the HUD is the title bar */
+.wco .hud{padding-left:calc(var(--wco-l) + 14px);padding-right:calc(var(--wco-r) + 10px);min-height:max(var(--wco-h),52px);
+  padding-top:6px;padding-bottom:6px;app-region:drag;-webkit-app-region:drag;background:rgba(5,14,50,.85)}
+.wco .hud button,.wco .hud a,.wco .hud input,.wco .hud [data-act]{app-region:no-drag;-webkit-app-region:no-drag}
+/* Display type: Space Grotesk, solid weights (no hairline headings) */
+:root{--f-num:"Space Grotesk","Manrope",sans-serif}
+.scene-text h1{font-weight:600;letter-spacing:-.025em}
+h1,h2,h3,.sec-h b,.ccard h3,.next b,.levelup h1,.hero h1{font-weight:600}
+.stat b,.ccard .pct,.ring span,.xpline,.goalblock b,.kv dd,.lvlblock b,.sbar .st b,.addcard span{font-weight:600}
+.levelup .lv{font-weight:700}
+.xpline small,.kv dd small{font-weight:500}
