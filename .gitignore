@@ -1,0 +1,5 @@
+node_modules
+*.log
+assets/source/
+test-course/
+.claude/settings.local.json

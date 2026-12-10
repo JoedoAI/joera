@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0820">
+<title>JoEra</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Orbitron:wght@700;900&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="bg-stars"></div>
+<canvas id="fx"></canvas>
+
+<header class="hud">
+  <div class="hud-left">
+    <div class="lvl-badge" id="lvlBadge"><span class="lvl-num" id="lvlNum">1</span></div>
+    <div class="hud-xp">
+      <div class="hud-rank"><span id="rankName">مبتدئ</span> <small id="xpText">0 / 100 XP</small></div>
+      <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
+    </div>
+  </div>
+  <div class="hud-right">
+    <div class="chip streak" id="streakChip" title="الستريك"><span class="flame">🔥</span><b id="streakNum">0</b></div>
+    <div class="goal" title="هدف اليوم">
+      <svg viewBox="0 0 36 36"><circle class="goal-bg" cx="18" cy="18" r="15"/><circle class="goal-fg" id="goalRing" cx="18" cy="18" r="15"/></svg>
+      <span id="goalText">0</span>
+    </div>
+    <button class="chip sync" id="syncBtn" title="مزامنة مع Google Drive"><span id="syncIcon">☁️</span></button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabs">
+  <button data-tab="home" class="active"><span>🏠</span>الرئيسية</button>
+  <button data-tab="courses"><span>📚</span>الكورسات</button>
+  <button data-tab="trophies"><span>🏆</span>الإنجازات</button>
+  <button data-tab="settings"><span>⚙️</span>الإعدادات</button>
+</nav>
+
+<div class="modal" id="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="toasts"></div>
+<input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
