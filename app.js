@@ -81,28 +81,28 @@ function stats() {
 }
 
 const ACH = [
-  ['first', '🎯', 'أول خطوة', 'خلّص أول درس', s => s.lessons >= 1],
-  ['l10', '📗', 'قارئ نهم', '10 دروس', s => s.lessons >= 10],
-  ['l50', '📘', 'ماكينة تعلم', '50 درس', s => s.lessons >= 50],
-  ['l100', '📕', 'مئوية', '100 درس', s => s.lessons >= 100],
-  ['l500', '📚', 'مكتبة متنقلة', '500 درس', s => s.lessons >= 500],
-  ['sec1', '🗝️', 'فتحت باب', 'خلّص أول قسم', s => s.sectionsDone >= 1],
-  ['sec10', '🏰', 'غازي الأقسام', '10 أقسام', s => s.sectionsDone >= 10],
-  ['c1', '👑', 'هزمت الزعيم', 'خلّص كورس كامل', s => s.coursesDone >= 1],
-  ['c5', '🐉', 'صياد التنانين', '5 كورسات', s => s.coursesDone >= 5],
-  ['st3', '🔥', 'ولّعت', 'ستريك 3 أيام', s => s.best >= 3],
-  ['st7', '☄️', 'أسبوع نار', 'ستريك 7 أيام', s => s.best >= 7],
-  ['st30', '🌋', 'بركان', 'ستريك 30 يوم', s => s.best >= 30],
-  ['h10', '⏳', '10 ساعات', '10 ساعات فيديو', s => s.secs >= 36000],
-  ['h100', '🕰️', 'رجل الوقت', '100 ساعة فيديو', s => s.secs >= 360000],
-  ['combo', '⚡', 'كومبو', '5 دروس في يوم', s => s.maxLessonsDay >= 5],
-  ['beast', '💥', 'وحش', '15 درس في يوم', s => s.maxLessonsDay >= 15],
-  ['owl', '🦉', 'بومة الليل', 'درس بعد 12 بالليل', s => s.night >= 1],
-  ['bird', '🐦', 'العصفور المبكر', 'درس قبل 8 الصبح', s => s.early >= 1],
-  ['lv5', '⭐', 'مستوى 5', 'وصلت لفل 5', s => s.lvl.L >= 5],
-  ['lv10', '🌟', 'مستوى 10', 'وصلت لفل 10', s => s.lvl.L >= 10],
-  ['lv25', '💫', 'مستوى 25', 'وصلت لفل 25', s => s.lvl.L >= 25],
-  ['col', '🎒', 'جامع', 'ضيف 5 كورسات', s => s.courses >= 5],
+  ['first', 'target', 'أول خطوة', 'خلّص أول درس', s => s.lessons >= 1],
+  ['l10', 'book', 'قارئ نهم', '10 دروس', s => s.lessons >= 10],
+  ['l50', 'book', 'ماكينة تعلم', '50 درس', s => s.lessons >= 50],
+  ['l100', 'book', 'مئوية', '100 درس', s => s.lessons >= 100],
+  ['l500', 'courses', 'مكتبة متنقلة', '500 درس', s => s.lessons >= 500],
+  ['sec1', 'key', 'فتحت باب', 'خلّص أول قسم', s => s.sectionsDone >= 1],
+  ['sec10', 'layers', 'غازي الأقسام', '10 أقسام', s => s.sectionsDone >= 10],
+  ['c1', 'crown', 'هزمت الزعيم', 'خلّص كورس كامل', s => s.coursesDone >= 1],
+  ['c5', 'peak', 'صياد التنانين', '5 كورسات', s => s.coursesDone >= 5],
+  ['st3', 'flame', 'ولّعت', 'ستريك 3 أيام', s => s.best >= 3],
+  ['st7', 'flame', 'أسبوع نار', 'ستريك 7 أيام', s => s.best >= 7],
+  ['st30', 'flame', 'بركان', 'ستريك 30 يوم', s => s.best >= 30],
+  ['h10', 'clock', '10 ساعات', '10 ساعات فيديو', s => s.secs >= 36000],
+  ['h100', 'clock', 'رجل الوقت', '100 ساعة فيديو', s => s.secs >= 360000],
+  ['combo', 'bolt', 'كومبو', '5 دروس في يوم', s => s.maxLessonsDay >= 5],
+  ['beast', 'bolt', 'وحش', '15 درس في يوم', s => s.maxLessonsDay >= 15],
+  ['owl', 'moon', 'بومة الليل', 'درس بعد 12 بالليل', s => s.night >= 1],
+  ['bird', 'sunrise', 'العصفور المبكر', 'درس قبل 8 الصبح', s => s.early >= 1],
+  ['lv5', 'star', 'مستوى 5', 'وصلت لفل 5', s => s.lvl.L >= 5],
+  ['lv10', 'star', 'مستوى 10', 'وصلت لفل 10', s => s.lvl.L >= 10],
+  ['lv25', 'star', 'مستوى 25', 'وصلت لفل 25', s => s.lvl.L >= 25],
+  ['col', 'layers', 'جامع', 'ضيف 5 كورسات', s => s.courses >= 5],
 ];
 
 /* ---------------- FX: sound + particles ---------------- */
@@ -119,7 +119,7 @@ const FX = {
   bonus() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, i * .07, .35, 'square', .07)); },
   fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, i * .11, .4, 'sawtooth', .06)); },
   parts: [], raf: 0,
-  burst(x, y, n = 40, colors = ['#8b5cf6', '#22d3ee', '#fbbf24', '#34d399', '#fb7185'], power = 8) {
+  burst(x, y, n = 40, colors = ['#CFE5FF', '#78B4FF', '#3C78FF', '#FFFFFF'], power = 8) {
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = Math.random() * power + 2; this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 60 + Math.random() * 40, c: colors[i % colors.length], s: 3 + Math.random() * 5, r: Math.random() * 6 }); }
     if (!this.raf) this.loop();
   },
@@ -128,17 +128,21 @@ const FX = {
     const cv = $('#fx'), g = cv.getContext('2d'); if (cv.width !== innerWidth) { cv.width = innerWidth; cv.height = innerHeight; }
     g.clearRect(0, 0, cv.width, cv.height);
     this.parts = this.parts.filter(p => p.life-- > 0);
-    for (const p of this.parts) { p.vy += .25; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .2; g.save(); g.globalAlpha = Math.min(1, p.life / 30); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); }
+    for (const p of this.parts) { p.vy += .12; p.vx *= .965; p.vy *= .965; p.x += p.vx; p.y += p.vy; }
+    const P = this.parts; g.lineWidth = .6;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length && j < i + 24; j++) { const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y); if (d < 70) { g.strokeStyle = `rgba(120,180,255,${(1 - d / 70) * .5 * Math.min(1, P[i].life / 40, P[j].life / 40)})`; g.beginPath(); g.moveTo(P[i].x, P[i].y); g.lineTo(P[j].x, P[j].y); g.stroke(); } }
+    for (const p of P) { g.globalAlpha = Math.min(1, p.life / 30); g.fillStyle = p.c; g.shadowColor = '#78B4FF'; g.shadowBlur = 8; g.beginPath(); g.arc(p.x, p.y, p.s * .35, 0, 6.28); g.fill(); } g.globalAlpha = 1; g.shadowBlur = 0;
     this.raf = this.parts.length ? requestAnimationFrame(() => this.loop()) : (g.clearRect(0, 0, cv.width, cv.height), 0);
   },
   float(x, y, text) { const el = document.createElement('div'); el.className = 'floater'; el.textContent = text; el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1200); },
 };
-function toast(ic, title, sub = '') { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<span class="ic">${ic}</span><div>${esc(title)}<small>${esc(sub)}</small></div>`; $('#toasts').append(el); setTimeout(() => el.remove(), 3700); }
+function toast(ic, title, sub = '') { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<span class="ic">${ico(ic)}</span><div>${esc(title)}<small>${esc(sub)}</small></div>`; $('#toasts').append(el); setTimeout(() => el.remove(), 3700); }
 function levelUp(lvl) {
   FX.fanfare(); FX.rain(); $('#lvlBadge').classList.add('pop'); setTimeout(() => $('#lvlBadge').classList.remove('pop'), 800);
   const el = document.createElement('div'); el.className = 'levelup';
-  el.innerHTML = `<div class="box"><img class="mascot big" src="assets/mascot-512.webp" alt=""><p>LEVEL UP</p><div class="lv">${lvl.L}</div><h1>${esc(lvl.rank)}</h1><p>اضغط في أي حتة تكمّل 💪</p></div>`;
-  el.onclick = () => el.remove(); document.body.append(el); setTimeout(() => el.remove(), 4500);
+  el.innerHTML = `<canvas></canvas><div class="box"><p>LEVEL UP</p><div class="lv">${lvl.L}</div><h1>${esc(lvl.rank)}</h1><small>اضغط في أي مكان للمتابعة</small></div>`;
+  document.body.append(el); const sc = Plexus.scene($('canvas', el), { shape: 'arrows', seed: lvl.L });
+  const close = () => { sc.destroy(); el.remove(); }; el.onclick = close; setTimeout(close, 5200);
 }
 
 /* ---------------- Progress actions ---------------- */
@@ -150,10 +154,10 @@ function toggleLesson(cid, lid, ev, force) {
   const x = ev?.clientX ?? innerWidth / 2, y = ev?.clientY ?? innerHeight / 2;
   if (val) {
     FX.ding(); FX.burst(x, y, 26); FX.float(x - 20, y - 20, `+${after.xp - before.xp} XP`);
-    if (after.sectionsDone > before.sectionsDone) { setTimeout(() => { FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 3, 80); toast('🗝️', 'قسم خلص!', `+${SECTION_BONUS} XP بونص`); }, 250); }
-    if (after.coursesDone > before.coursesDone) { setTimeout(() => { FX.rain(); FX.fanfare(); toast('👑', 'BOSS DEFEATED — الكورس خلص!', `+${COURSE_BONUS} XP`); }, 600); }
+    if (after.sectionsDone > before.sectionsDone) { setTimeout(() => { FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 3, 80); toast('key', 'قسم خلص!', `+${SECTION_BONUS} XP بونص`); }, 250); }
+    if (after.coursesDone > before.coursesDone) { setTimeout(() => { FX.rain(); FX.fanfare(); toast('crown', 'وصلت القمة: الكورس خلص', `+${COURSE_BONUS} XP`); }, 600); }
     if (after.lvl.L > before.lvl.L) setTimeout(() => levelUp(after.lvl), 900);
-    if (before.today < S.profile.dailyGoal && after.today >= S.profile.dailyGoal) setTimeout(() => toast('🎯', 'حققت هدف النهارده!', 'ستريك محفوظ 🔥'), 1200);
+    if (before.today < S.profile.dailyGoal && after.today >= S.profile.dailyGoal) setTimeout(() => toast('target', 'حققت هدف النهارده', 'الستريك محفوظ'), 1200);
     const had = new Set(ACH.filter(a => a[4](before)).map(a => a[0]));
     ACH.filter(a => !had.has(a[0]) && a[4](after)).forEach((a, i) => setTimeout(() => { FX.bonus(); toast(a[1], 'إنجاز جديد: ' + a[2], a[3]); }, 1500 + i * 700));
   } else FX.undo();
@@ -236,7 +240,7 @@ async function getDirHandle(cid, ask = true) {
 const Sync = {
   FILE: 'joera-data.json', token: null, exp: 0, timer: 0, busy: false, fileId: localStorage.getItem('joera.fileId'),
   clientId: () => localStorage.getItem('joera.clientId') || window.JOERA_CLIENT_ID || '',
-  status(s, title) { const b = $('#syncBtn'); b.className = 'chip sync ' + s; $('#syncIcon').textContent = { spin: '🔄', ok: '☁️', err: '⚠️', off: '☁️' }[s] || '☁️'; b.title = title || ''; },
+  status(s, title) { const b = $('#syncBtn'); b.className = 'chip sync ' + s; $('#syncIcon').innerHTML = ico({ spin: 'sync', ok: 'cloud-check', err: 'alert', off: 'cloud' }[s] || 'cloud'); b.title = title || ''; },
   auth(interactive) {
     return new Promise((res, rej) => {
       if (this.token && now() < this.exp) return res(this.token);
@@ -289,7 +293,7 @@ const Sync = {
       console.warn('sync', e);
       if (e.message === 'noclient') this.status('off', 'Drive مش متوصل — روح الإعدادات');
       else this.status('err', 'فشل: ' + e.message);
-      if (interactive && e.message === 'noclient') { go('settings'); toast('☁️', 'حط Client ID الأول', 'من الإعدادات'); }
+      if (interactive && e.message === 'noclient') { go('settings'); toast('cloud', 'حط Client ID الأول', 'من الإعدادات'); }
     } finally { this.busy = false; }
   },
   schedule() { clearTimeout(this.timer); if (localStorage.getItem('joera.linked')) this.timer = setTimeout(() => this.run(false), 2500); },
@@ -311,10 +315,23 @@ function go(t, cid) { tab = t; openCourse = cid ?? null; $$('.tabs button').forE
 
 function nextLesson(c) { for (const s of c.sections) for (const l of s.lessons) if (!isDone(c.id, l.id)) return { s, l }; return null; }
 
+/* plexus canvases survive re-renders: the new placeholder is swapped for the live canvas with the same key */
+const scenes = new Map();
+const sceneTag = (key, p, opt = '') => `<canvas data-scene="${key}" data-p="${p}" ${opt}></canvas>`;
+function mountScenes() {
+  const used = new Set();
+  $$('canvas[data-scene]', $('#view')).forEach(ph => {
+    const key = ph.dataset.scene, p = +ph.dataset.p; used.add(key); const s = scenes.get(key);
+    if (s) { ph.replaceWith(s.el); s.el.className = ph.className; s.ctl.set(p); }
+    else scenes.set(key, { el: ph, ctl: Plexus.scene(ph, { shape: 'mountain', seed: key, progress: p, still: ph.hasAttribute('data-still') }) });
+  });
+  for (const [k, s] of scenes) if (!used.has(k)) { s.ctl.destroy(); scenes.delete(k); }
+}
+
 function courseCard(c, p) {
   return `<div class="card clickable ccard ${p.complete ? 'done' : ''}" data-open="${c.id}">
-    <span class="pct">${Math.round(p.pct * 100)}%</span><div class="emoji">${p.complete ? '👑' : c.emoji}</div>
-    <h3>${esc(c.title)}</h3><div class="meta">${c.type === 'local' ? '💾 من الجهاز' : '🌐 أونلاين'} · ${p.done}/${p.total} درس${p.secs ? ' · ' + fmtHours(p.secs) : ''}</div>
+    ${sceneTag('c-' + c.id, p.pct, 'class="peak" data-still')}<span class="pct">${Math.round(p.pct * 100)}%</span>
+    <h3>${esc(c.title)}</h3><div class="meta">${ico(c.type === 'local' ? 'folder' : 'globe')} ${p.done} من ${p.total} درس${p.secs ? ' · ' + fmtHours(p.secs) : ''}</div>
     <div class="pbar"><i style="width:${p.pct * 100}%"></i></div></div>`;
 }
 
@@ -331,59 +348,60 @@ function render(keep) {
     const active = liveCourses().filter(c => !st.per[c.id].complete && st.per[c.id].total);
     const hour = new Date().getHours(); const greet = hour < 12 ? 'صباح الفل' : hour < 18 ? 'يومك حلو' : 'مساء الإنجاز';
     v.innerHTML = `
-      <div class="card hero"><img class="mascot" src="assets/mascot-512.webp" alt=""><div><h1>${greet} يا ${esc(S.profile.name)}!</h1>
-        <p>${st.today >= S.profile.dailyGoal ? 'هدف النهارده اتحقق 🎯 — أي حاجة زيادة بونص' : `فاضلك ${S.profile.dailyGoal - st.today} XP على هدف النهارده`}${st.streak ? ` · ستريك ${st.streak} يوم` : ''}</p></div></div>
+      <section class="scene">${sceneTag('hero', st.lvl.rest / st.lvl.need)}<div class="scene-text"><p class="kicker">${greet} يا ${esc(S.profile.name)}</p>
+        <h1>الطريق لليفل ${st.lvl.L + 1}</h1><p class="sub">فاضل ${st.lvl.need - st.lvl.rest} XP على القمة. ${st.today >= S.profile.dailyGoal ? 'هدف النهارده اتحقق.' : `وفاضل ${S.profile.dailyGoal - st.today} XP على هدف النهارده.`}</p></div></section>
       <div class="stats" style="margin-top:14px">
-        <div class="card stat"><b>${st.xp}</b><span>إجمالي XP</span></div>
-        <div class="card stat"><b>${st.lessons}</b><span>دروس خلصت</span></div>
-        <div class="card stat"><b>${fmtHours(st.secs)}</b><span>وقت تعلم</span></div>
-        <div class="card stat"><b>${st.best}</b><span>أطول ستريك</span></div>
+        <div class="stat"><b>${st.xp}</b><span>إجمالي XP</span></div>
+        <div class="stat"><b>${st.lessons}</b><span>دروس خلصت</span></div>
+        <div class="stat"><b>${fmtHours(st.secs)}</b><span>وقت تعلم</span></div>
+        <div class="stat"><b>${st.best}</b><span>أطول ستريك</span></div>
       </div>
-      <h2>▶ كمّل من مكان ما وقفت</h2>
-      ${active.length ? `<div class="grid">${active.map(c => { const n = nextLesson(c); return `<div class="card next"><button class="play" data-play="${c.id}|${n.l.id}" title="علّم إنه خلص">✓</button><div class="t clickable" data-open="${c.id}"><b>${esc(n.l.title)}</b><small>${esc(c.title)} · ${esc(n.s.title)}</small><div class="pbar"><i style="width:${st.per[c.id].pct * 100}%"></i></div></div></div>`; }).join('')}</div>`
-        : `<div class="card empty"><img class="mascot" src="assets/mascot-512.webp" alt="">مفيش كورسات شغالة — ضيف كورس جديد وابدأ المغامرة<br><br><button class="btn" data-act="add">+ ضيف كورس</button></div>`}
-      <h2>📅 نشاطك <span class="sub">آخر 20 أسبوع</span></h2><div class="card">${heatmap(st)}</div>`;
+      <h2>كمّل من مكان ما وقفت</h2>
+      ${active.length ? `<div class="grid">${active.map(c => { const n = nextLesson(c); return `<div class="card next"><button class="play" data-play="${c.id}|${n.l.id}" title="علّم إنه خلص">${ico('check')}</button><div class="t clickable" data-open="${c.id}"><b>${esc(n.l.title)}</b><small>${esc(c.title)} · ${esc(n.s.title)}</small><div class="pbar"><i style="width:${st.per[c.id].pct * 100}%"></i></div></div></div>`; }).join('')}</div>`
+        : `<div class="card empty"><span class="big">${ico('peak')}</span>مفيش كورس شغال دلوقتي. ضيف كورس عشان تبدأ الطلوع.<br><br><button class="btn" data-act="add">${ico('plus')} ضيف كورس</button></div>`}
+      <h2>نشاطك <span class="sub">آخر 20 أسبوع</span></h2><div class="card">${heatmap(st)}</div>`;
   } else if (tab === 'courses') {
     const cs = liveCourses();
-    v.innerHTML = `<div class="row"><h2 style="margin:0">📚 الكورسات <span class="sub">${cs.length}</span></h2><span class="spacer"></span><button class="btn" data-act="add">+ كورس جديد</button></div>
-      <div class="grid" style="margin-top:14px">${cs.map(c => courseCard(c, st.per[c.id])).join('') || `<div class="card empty"><span class="big">📦</span>لسه مفيش كورسات</div>`}</div>`;
+    v.innerHTML = `<div class="row"><h2 style="margin:0">الكورسات <span class="sub">${cs.length}</span></h2><span class="spacer"></span><button class="btn" data-act="add">${ico('plus')} كورس جديد</button></div>
+      <div class="grid" style="margin-top:14px">${cs.map(c => courseCard(c, st.per[c.id])).join('') || `<div class="card empty"><span class="big">${ico('layers')}</span>لسه مفيش كورسات</div>`}</div>`;
   } else if (tab === 'course') {
     const c = S.courses.find(x => x.id === openCourse); if (!c) return go('courses');
     const p = st.per[c.id]; const C = 2 * Math.PI * 38;
     if (!keep && !openSecs.size) { const n = nextLesson(c); if (n) openSecs.add(n.s.id); }
-    v.innerHTML = `<button class="btn ghost small" data-act="back">→ رجوع</button>
+    v.innerHTML = `<button class="btn ghost small" data-act="back">${ico('back')} رجوع</button>
+      <section class="scene small" style="margin-top:12px">${sceneTag('c-' + c.id, p.pct)}<div class="scene-text"><p class="kicker">${p.complete ? 'وصلت القمة' : 'التقدم في الكورس'}</p><h1>${Math.round(p.pct * 100)}%</h1></div></section>
       <div class="card chead" style="margin-top:12px">
-        <div class="ring"><svg viewBox="0 0 86 86"><defs><linearGradient id="rg"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><circle class="bgc" cx="43" cy="43" r="38"/><circle class="fgc" cx="43" cy="43" r="38" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p.pct)}"/></svg><span>${Math.round(p.pct * 100)}%</span></div>
-        <div style="flex:1;min-width:0"><h2 style="margin:0">${c.emoji} ${esc(c.title)}</h2>
-          <div class="hint">${p.done}/${p.total} درس · ${c.sections.length} قسم${p.secs ? ` · ${fmtHours(p.secsDone)} من ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--pri2)">افتح الكورس ↗</a>` : ''}${c.type === 'local' && c.root ? ` · 📁 ${esc(c.root)}` : ''}</div>
-          <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="edit">✏️ تعديل</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan">🔄 إعادة فحص الفولدر</button>` : ''}</div></div></div>
+        <div style="flex:1;min-width:0"><h2 style="margin:0">${esc(c.title)}</h2>
+          <div class="hint">${p.done}/${p.total} درس · ${c.sections.length} قسم${p.secs ? ` · ${fmtHours(p.secsDone)} من ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--glow)">افتح الكورس ${ico('link-out')}</a>` : ''}${c.type === 'local' && c.root ? ` · ${ico('folder')} ${esc(c.root)}` : ''}</div>
+          <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="edit">${ico('edit')} تعديل</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan">${ico('refresh')} إعادة فحص الفولدر</button>` : ''}</div></div></div>
       ${c.sections.map((s, si) => { const sd = s.lessons.filter(l => isDone(c.id, l.id)).length; const open = openSecs.has(s.id);
         return `<div class="card section ${open ? 'open' : ''} ${sd === s.lessons.length ? 'cleared' : ''}" data-sec="${s.id}">
-          <div class="sec-h" data-toggle="${s.id}"><span class="arrow">◀</span><b>${si + 1}. ${esc(s.title)}</b><small>${sd}/${s.lessons.length}</small></div>
+          <div class="sec-h" data-toggle="${s.id}"><span class="arrow">${ico('back')}</span><b>${si + 1}. ${esc(s.title)}</b><small>${sd}/${s.lessons.length}</small></div>
           <div class="pbar" style="margin:0 16px 10px"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
           <div class="lessons">${s.lessons.map(l => `<div class="lesson ${isDone(c.id, l.id) ? 'done' : ''}" data-l="${l.id}">
-            <button class="chk" data-chk="${c.id}|${l.id}">${isDone(c.id, l.id) ? '✓' : ''}</button>
+            <button class="chk" data-chk="${c.id}|${l.id}">${isDone(c.id, l.id) ? ico('check') : ''}</button>
             <span class="tt ${c.type === 'local' && l.path && 'showDirectoryPicker' in window ? 'playable' : ''}" data-video="${c.id}|${l.id}">${esc(l.title)}</span>
             <span class="xp">+${lessonXP(l)}</span><span class="dur">${fmtDur(l.dur)}</span></div>`).join('')}</div></div>`; }).join('')}`;
   } else if (tab === 'trophies') {
     const got = ACH.filter(a => a[4](st)).length;
-    v.innerHTML = `<h2>🏆 الإنجازات <span class="sub">${got}/${ACH.length}</span></h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
-      ${ACH.map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}"><span class="ic">${a[1]}</span><b>${a[2]}</b><small>${a[3]}</small></div>`).join('')}</div>
-      <h2>🎖️ الرتب</h2><div class="card hint">${RANKS.map((r, i) => `<span style="${st.lvl.rank === r ? 'color:var(--gold);font-weight:900' : ''}">لفل ${i * 5 + 1}: ${r}</span>`).join(' · ')}</div>`;
+    v.innerHTML = `<h2>الإنجازات <span class="sub">${got}/${ACH.length}</span></h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+      ${ACH.map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}"><span class="ic">${ico(a[1])}</span><b>${a[2]}</b><small>${a[3]}</small></div>`).join('')}</div>
+      <h2>الرتب</h2><div class="card hint">${RANKS.map((r, i) => `<span style="${st.lvl.rank === r ? 'color:var(--ice);font-weight:600' : ''}">لفل ${i * 5 + 1}: ${r}</span>`).join(' · ')}</div>`;
   } else if (tab === 'settings') {
     const last = +localStorage.getItem('joera.lastSync');
-    v.innerHTML = `<h2>⚙️ الإعدادات</h2>
+    v.innerHTML = `<h2>الإعدادات</h2>
       <div class="card"><label>اسمك</label><input type="text" id="setName" value="${esc(S.profile.name)}">
         <label>هدف XP اليومي</label><input type="number" id="setGoal" min="10" step="10" value="${S.profile.dailyGoal}">
         <label><input type="checkbox" id="setMute" ${FX.muted ? 'checked' : ''}> كتم الأصوات</label>
         <div class="row" style="margin-top:12px"><button class="btn" data-act="saveSettings">حفظ</button></div></div>
-      <h2>☁️ Google Drive</h2>
+      <h2>Google Drive</h2>
       <div class="card"><div class="hint">الداتا بتتحفظ في <b>My Drive / claude / JoEra / joera-data.json</b> وبتتدمج تلقائي بين الكمبيوتر والموبايل.<br>آخر مزامنة: ${last ? new Date(last).toLocaleString('ar-EG') : 'لسه'}</div>
         <label>OAuth Client ID</label><input type="text" id="setClient" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" value="${esc(Sync.clientId())}">
-        <div class="row" style="margin-top:12px"><button class="btn" data-act="connect">🔗 اتصل وزامن دلوقتي</button></div></div>
-      <h2>💾 نسخة احتياطية</h2>
-      <div class="card row"><button class="btn ghost" data-act="export">⬇️ تصدير JSON</button><button class="btn ghost" data-act="import">⬆️ استيراد JSON</button></div>`;
+        <div class="row" style="margin-top:12px"><button class="btn" data-act="connect">${ico('sync')} اتصل وزامن دلوقتي</button></div></div>
+      <h2>نسخة احتياطية</h2>
+      <div class="card row"><button class="btn ghost" data-act="export">${ico('download')} تصدير JSON</button><button class="btn ghost" data-act="import">${ico('upload')} استيراد JSON</button></div>`;
   }
+  mountScenes();
   if (keep) scrollTo({ top: y });
 }
 
@@ -396,18 +414,18 @@ let draft = null; // course being created
 function addCourseModal(mode = 'local') {
   draft = { mode, sections: [], root: '', handle: null };
   const fsOk = 'showDirectoryPicker' in window;
-  modal(`<h3>🎮 كورس جديد</h3>
-    <div class="seg"><button data-mode="local" class="${mode === 'local' ? 'on' : ''}">💾 من الجهاز</button><button data-mode="online" class="${mode === 'online' ? 'on' : ''}">🌐 أونلاين</button></div>
+  modal(`<h3>كورس جديد</h3>
+    <div class="seg"><button data-mode="local" class="${mode === 'local' ? 'on' : ''}">${ico('folder')} من الجهاز</button><button data-mode="online" class="${mode === 'online' ? 'on' : ''}">${ico('globe')} أونلاين</button></div>
     <label>اسم الكورس</label><input type="text" id="cTitle" placeholder="هيتملى تلقائي من الفولدر">
-    ${mode === 'local' ? `<div class="hint" style="margin-top:10px">اختار فولدر الكورس: كل فولدر جوه هيبقى <b>قسم</b> وكل فيديو هيبقى <b>درس</b> (وهيقرا مدة كل فيديو).${fsOk ? '' : '<br>⚠️ المتصفح ده مش بيدعم تشغيل الفيديو من جوه التطبيق — هيتسجل الهيكل بس.'}</div>
-      <div class="row" style="margin-top:10px"><button class="btn" data-act="pick">📁 اختار الفولدر</button><span class="hint" id="scanMsg"></span></div>`
+    ${mode === 'local' ? `<div class="hint" style="margin-top:10px">اختار فولدر الكورس: كل فولدر جوه هيبقى <b>قسم</b> وكل فيديو هيبقى <b>درس</b> (وهيقرا مدة كل فيديو).${fsOk ? '' : '<br>المتصفح ده مش بيدعم تشغيل الفيديو من جوه التطبيق — هيتسجل الهيكل بس.'}</div>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="pick">${ico('folder')} اختار الفولدر</button><span class="hint" id="scanMsg"></span></div>`
     : `<label>لينك الكورس (اختياري)</label><input type="url" id="cUrl" dir="ltr" placeholder="https://www.udemy.com/course/...">
       <label>محتوى الكورس — انسخه من صفحة الكورس والصقه هنا</label>
       <textarea id="cText" placeholder="Section 1: Introduction&#10;Welcome to the course 3:20&#10;Setup 12:05&#10;Section 2: Basics&#10;..."></textarea>
       <div class="hint">أي سطر بيبدأ بـ Section / Module / Week / القسم / # أو بينتهي بـ : بيبقى قسم، والباقي دروس. المدد زي 12:05 بتتقري تلقائي.</div>
       <label>أو عدد دروس بس (لو مش عايز تلصق)</label><input type="number" id="cCount" min="1" placeholder="مثلاً 40">`}
     <div class="preview" id="cPrev" hidden></div>
-    <div class="row" style="margin-top:14px"><button class="btn" data-act="create">✅ ضيف الكورس</button><button class="btn ghost" data-act="close">إلغاء</button></div>`);
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="create">${ico('plus')} ضيف الكورس</button><button class="btn ghost" data-act="close">إلغاء</button></div>`);
   const t = $('#cText'); if (t) t.oninput = () => { draft.sections = parseCurriculum(t.value); preview(); };
 }
 function preview() {
@@ -418,54 +436,53 @@ async function pickFolder() {
   const msg = $('#scanMsg');
   try {
     let entries, root;
-    if ('showDirectoryPicker' in window) { const h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); draft.handle = h; root = h.name; msg.textContent = '🔍 بيقرا الفولدر...'; entries = await walkHandle(h); }
+    if ('showDirectoryPicker' in window) { const h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); draft.handle = h; root = h.name; msg.textContent = 'بيقرا الفولدر...'; entries = await walkHandle(h); }
     else { $('#dirInput').value = ''; $('#dirInput').click(); return; }
     await finishScan(root, entries);
-  } catch (e) { if (e.name !== 'AbortError') { msg.textContent = '❌ ' + e.message; } }
+  } catch (e) { if (e.name !== 'AbortError') { msg.textContent = e.message; } }
 }
 $('#dirInput').addEventListener('change', async e => { const { root, entries } = entriesFromInput(e.target.files); await finishScan(root, entries); });
 async function finishScan(root, entries) {
   const msg = $('#scanMsg');
-  if (!entries.length) { msg.textContent = '❌ مفيش فيديوهات في الفولدر ده'; return; }
+  if (!entries.length) { msg.textContent = 'مفيش فيديوهات في الفولدر ده'; return; }
   await readDurations(entries, (d, n) => msg.textContent = `⏱️ قراءة المدد ${d}/${n}`);
-  draft.sections = buildSections(entries); draft.root = root; msg.textContent = `✅ ${entries.length} فيديو`;
+  draft.sections = buildSections(entries); draft.root = root; msg.textContent = `${entries.length} فيديو جاهز`;
   const ti = $('#cTitle'); if (ti && !ti.value) ti.value = cleanTitle(root); preview();
 }
 async function createCourse() {
   if (draft.mode === 'online' && !draft.sections.length) { const n = +$('#cCount').value; if (n > 0) draft.sections = [{ id: hash('s:main'), title: 'الدروس', lessons: Array.from({ length: n }, (_, i) => ({ id: hash('l' + i), title: `درس ${i + 1}`, dur: 0 })) }]; }
   const title = $('#cTitle').value.trim();
-  if (!draft.sections.length) { $('#modalCard').classList.add('shake'); setTimeout(() => $('#modalCard').classList.remove('shake'), 400); return toast('⚠️', 'مفيش دروس لسه'); }
-  if (!title) { $('#cTitle').focus(); return toast('⚠️', 'اكتب اسم الكورس'); }
+  if (!draft.sections.length) { $('#modalCard').classList.add('shake'); setTimeout(() => $('#modalCard').classList.remove('shake'), 400); return toast('alert', 'مفيش دروس لسه'); }
+  if (!title) { $('#cTitle').focus(); return toast('alert', 'اكتب اسم الكورس'); }
   const c = { id: uid(), title, type: draft.mode, url: $('#cUrl')?.value.trim() || '', root: draft.root, emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)], sections: draft.sections, createdAt: now(), updatedAt: now() };
   S.courses.push(c); save(); if (draft.handle) await IDB.set('dir:' + c.id, draft.handle);
-  closeModal(); FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 2, 70); toast(c.emoji, 'كورس جديد اتضاف!', `${c.sections.length} قسم — يلا نبدأ`); go('course', c.id);
+  closeModal(); FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 2, 70); toast('peak', 'كورس جديد اتضاف', `${c.sections.length} قسم`); go('course', c.id);
 }
 function editModal(c) {
-  modal(`<h3>✏️ تعديل الكورس</h3><label>الاسم</label><input type="text" id="eTitle" value="${esc(c.title)}">
-    <label>الأيقونة</label><div class="row">${EMOJIS.map(e => `<button class="btn ghost small" data-emoji="${e}" style="${e === c.emoji ? 'border-color:var(--gold)' : ''}">${e}</button>`).join('')}</div>
+  modal(`<h3>تعديل الكورس</h3><label>الاسم</label><input type="text" id="eTitle" value="${esc(c.title)}">
     <label>اللينك</label><input type="url" id="eUrl" dir="ltr" value="${esc(c.url || '')}">
-    <div class="row" style="margin-top:14px"><button class="btn" data-act="saveEdit">حفظ</button><button class="btn ghost" data-act="close">إلغاء</button><span class="spacer"></span><button class="btn danger small" data-act="delete">🗑️ حذف</button></div>`);
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="saveEdit">حفظ</button><button class="btn ghost" data-act="close">إلغاء</button><span class="spacer"></span><button class="btn danger small" data-act="delete">${ico('trash')} حذف</button></div>`);
   $('#modalCard').dataset.emoji = c.emoji;
 }
 async function playLesson(cid, lid) {
   const c = S.courses.find(x => x.id === cid); const l = c?.sections.flatMap(s => s.lessons).find(x => x.id === lid); if (!l?.path) return;
-  const h = await getDirHandle(cid); if (!h) return toast('📁', 'محتاج إذن للفولدر', 'دوس "إعادة فحص الفولدر" واختاره تاني');
+  const h = await getDirHandle(cid); if (!h) return toast('folder', 'محتاج إذن للفولدر', 'دوس "إعادة فحص الفولدر" واختاره تاني');
   try {
     let d = h; const parts = l.path.split('/'); const name = parts.pop(); for (const p of parts) d = await d.getDirectoryHandle(p);
     const file = await (await d.getFileHandle(name)).getFile(); const url = URL.createObjectURL(file);
-    modal(`<h3>🎬 ${esc(l.title)}</h3><video src="${url}" controls autoplay></video><div class="hint" style="margin-top:8px">هيتعلم خلصان أوتوماتيك لما توصل 90% 🎯</div>
-      <div class="row" style="margin-top:10px"><button class="btn" data-act="markPlayed">✓ خلصته</button><button class="btn ghost" data-act="close">قفل</button></div>`, true);
+    modal(`<h3>${esc(l.title)}</h3><video src="${url}" controls autoplay></video><div class="hint" style="margin-top:8px">هيتعلم خلصان أوتوماتيك لما توصل 90%</div>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="markPlayed">${ico('check')} خلصته</button><button class="btn ghost" data-act="close">قفل</button></div>`, true);
     const v = $('#modalCard video'); let marked = false;
     $('#modalCard').dataset.key = cid + '|' + lid;
     v.ontimeupdate = () => { if (!marked && v.duration && v.currentTime / v.duration >= .9) { marked = true; toggleLesson(cid, lid, null, true); } };
-  } catch (e) { toast('❌', 'مش لاقي الفيديو', e.message); }
+  } catch (e) { toast('alert', 'مش لاقي الفيديو', e.message); }
 }
 async function rescan(c) {
   try {
-    const h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); toast('🔍', 'بيفحص الفولدر...');
+    const h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); toast('refresh', 'بيفحص الفولدر...');
     const entries = await walkHandle(h); await readDurations(entries);
-    c.sections = buildSections(entries); c.root = h.name; c.updatedAt = now(); await IDB.set('dir:' + c.id, h); save(); render(true); toast('🔄', 'الكورس اتحدث', `${entries.length} فيديو`);
-  } catch (e) { if (e.name !== 'AbortError') toast('❌', e.message); }
+    c.sections = buildSections(entries); c.root = h.name; c.updatedAt = now(); await IDB.set('dir:' + c.id, h); save(); render(true); toast('refresh', 'الكورس اتحدث', `${entries.length} فيديو`);
+  } catch (e) { if (e.name !== 'AbortError') toast('alert', e.message); }
 }
 
 /* ---------------- Events ---------------- */
@@ -490,10 +507,10 @@ document.addEventListener('click', async e => {
     case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;
     case 'delete': if (confirm('متأكد إنك عايز تحذف الكورس؟')) { c.deleted = true; c.updatedAt = now(); save(); closeModal(); go('courses'); } break;
     case 'markPlayed': { const [cid, lid] = $('#modalCard').dataset.key.split('|'); closeModal(); toggleLesson(cid, lid, e, true); break; }
-    case 'saveSettings': S.profile = { name: $('#setName').value.trim() || 'Jo', dailyGoal: Math.max(10, +$('#setGoal').value || 60), t: now() }; FX.muted = $('#setMute').checked; localStorage.setItem('joera.mute', FX.muted ? '1' : '0'); save(); renderHUD(); toast('✅', 'اتحفظ'); break;
+    case 'saveSettings': S.profile = { name: $('#setName').value.trim() || 'Jo', dailyGoal: Math.max(10, +$('#setGoal').value || 60), t: now() }; FX.muted = $('#setMute').checked; localStorage.setItem('joera.mute', FX.muted ? '1' : '0'); save(); renderHUD(); toast('check', 'اتحفظ'); break;
     case 'connect': localStorage.setItem('joera.clientId', $('#setClient').value.trim()); Sync.token = null; Sync.run(true); break;
     case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `joera-backup-${dayKey(now())}.json`; a.click(); break; }
-    case 'import': { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { S = merge(S, JSON.parse(await i.files[0].text())); save(); renderHUD(); render(); toast('✅', 'اتدمجت النسخة'); } catch (er) { toast('❌', er.message); } }; i.click(); break; }
+    case 'import': { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { S = merge(S, JSON.parse(await i.files[0].text())); save(); renderHUD(); render(); toast('check', 'اتدمجت النسخة'); } catch (er) { toast('alert', er.message); } }; i.click(); break; }
   }
 });
 $('#syncBtn').onclick = () => Sync.run(true);

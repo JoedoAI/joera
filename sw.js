@@ -1,5 +1,5 @@
-const CACHE = 'joera-v2';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'assets/mascot-512.webp'];
+const CACHE = 'joera-v3';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icons.js', 'plexus.js'];
 const PASS = ['googleapis.com', 'accounts.google.com', 'gstatic.com'];
 
 self.addEventListener('install', e => {
