@@ -54,6 +54,42 @@ async function extract() {
     }
   }
 
+  // ---- Skool (readers borrowed from the Raff video downloader) ----
+  if (/(^|\.)skool\.com$/.test(host) && /\/classroom\/[^/]+/.test(location.pathname)) {
+    try {
+      const doc = new DOMParser().parseFromString(await (await fetch(location.pathname, { credentials: 'include' })).text(), 'text/html');
+      const page = JSON.parse(doc.getElementById('__NEXT_DATA__').textContent).props.pageProps;
+      const tidy = t => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(), sections = []; let cur = null;
+      const walk = (n, sec) => { const x = n.course || n, m = x.metadata || {};
+        if (x.unitType === 'set') { cur = { title: tidy(m.title), lessons: [] }; sections.push(cur); }
+        if (x.unitType === 'module') { if (!cur) { cur = { title: 'Lessons', lessons: [] }; sections.push(cur); } cur.lessons.push({ title: tidy(m.title), dur: Math.round((m.videoLenMs || 0) / 1000), done: !!(m.completion || m.completed) }); }
+        (n.children || []).forEach(k => walk(k)); };
+      walk(page.course);
+      const name = tidy(page.course?.course?.metadata?.title);
+      if (sections.length) return { source: 'Skool', url: location.origin + location.pathname, title: name || document.title, sections: sections.filter(s => s.lessons.length) };
+    } catch (e) {}
+  }
+
+  // ---- Tutor LMS (WordPress course sites) ----
+  if (document.querySelector('.tutor-course-topic, .tutor-learning-nav-topic, .tutor-accordion-item, [class*="tutor-course-topic"]')) {
+    let blocks = []; for (const sel of ['.tutor-learning-nav-topic', '.tutor-course-topic', '.tutor-topics-in-single-lesson', '.tutor-accordion-item']) { blocks = [...document.querySelectorAll(sel)]; if (blocks.length) break; }
+    const txt = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+    const sections = blocks.map(b => { const head = b.querySelector('.tutor-accordion-item-header, .tutor-course-topic-title, .tutor-topics-title, h3, h4') || b.firstElementChild;
+      const seen = new Set();
+      return { title: txt(head).replace(/\s*\d+\s*\/\s*\d+\s*$/, ''), lessons: [...b.querySelectorAll('a[href]')].filter(a => /\/lessons?\//.test(new URL(a.href, href).pathname) && !seen.has(a.href) && seen.add(a.href)).map(a => { const t = txt(a.querySelector('.tutor-course-topic-item-title, [class*="item-title"]') || a); return { title: t.replace(/\s*\d{1,2}:\d{2}(?::\d{2})?\s*$/, ''), dur: secs((t.match(/\d{1,2}:\d{2}(?::\d{2})?/) || [])[0]), done: /complet|done/i.test(a.className + ' ' + (a.closest('li')?.className || '')) || !!a.querySelector('input:checked, [class*="completed"]') }; }) }; }).filter(s => s.lessons.length);
+    if (sections.length) return { source: 'Tutor LMS', url: href.split('/lessons/')[0], title: txt(document.querySelector('.tutor-course-topic-single-header-title, .tutor-course-details-title, h1')) || document.title, sections };
+  }
+
+  // ---- Any course page with a sections list (collapsed sections included) ----
+  const outline = typeof readOutline === 'function' ? readOutline(document) : null;
+  const slugTitle = () => { const seg = location.pathname.split('/').filter(Boolean).pop() || ''; return decodeURIComponent(seg).replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); };
+  if (outline && outline.reduce((a, s) => a + s.lessons.length, 0) >= 3) {
+    const lessonTitles = new Set(outline.flatMap(s => s.lessons.map(l => l.title.toLowerCase())));
+    let t = (document.querySelector('h1')?.textContent || '').trim();
+    if (!t || lessonTitles.has(t.toLowerCase())) t = slugTitle() || document.title;
+    return { source: host.replace(/^www\./, ''), url: location.origin + location.pathname, title: t.slice(0, 140), sections: outline };
+  }
+
   // ---- Anything else: send the page text, JoEra splits it into sections and lessons ----
   return { source: host.replace(/^www\./, ''), url: href, title: (document.querySelector('h1')?.innerText || document.title).trim().slice(0, 140), raw: pageText() };
 }
@@ -67,7 +103,7 @@ const openApp = () => chrome.tabs.create({ url: APP });
     return show(`<div class="muted">Open the course page (Udemy, Coursera, a YouTube playlist or any course outline), then click JoEra again.</div><button class="ghost" id="open">Open JoEra</button>`), document.getElementById('open').onclick = openApp;
   }
   let res;
-  try { [{ result: res }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extract }); }
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['outline.js'] }); [{ result: res }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extract }); }
   catch (e) { return show(`<div class="err">Could not read this page: ${esc(e.message)}</div>`); }
   const n = res.sections ? res.sections.reduce((a, s) => a + s.lessons.length, 0) : 0, done = res.sections ? res.sections.reduce((a, s) => a + s.lessons.filter(l => l.done).length, 0) : 0;
   show(`<div class="site">${esc(res.source)}</div><h1>${esc(res.title || 'Untitled course')}</h1>
