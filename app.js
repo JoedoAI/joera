@@ -329,8 +329,16 @@ function mountScenes() {
   for (const [k, s] of scenes) if (!used.has(k)) { s.ctl.destroy(); scenes.delete(k); }
 }
 
+function deleteCourse(id) {
+  const c = S.courses.find(x => x.id === id); if (!c) return;
+  if (!confirm(`Delete "${c.title}"?\n\nIt disappears from JoEra on all your devices. The XP you already earned stays.`)) return;
+  c.deleted = true; c.updatedAt = now(); save();
+  if (openCourse === id || tab === 'course') go('courses'); else render(true);
+}
+
 function courseCard(c, p) {
   return `<div class="card clickable ccard ${p.complete ? 'done' : ''}" data-open="${c.id}">
+    <button class="cdel" data-del="${c.id}" title="Delete course" aria-label="Delete ${esc(c.title)}">${ico('trash')}</button>
     ${sceneTag('c-' + c.id, p.pct, 'class="peak" data-still')}<span class="pct">${Math.round(p.pct * 100)}%</span>
     <h3>${esc(c.title)}</h3><div class="meta">${ico(c.type === 'local' ? 'folder' : 'globe')} ${p.done} of ${p.total} lesson${p.total === 1 ? '' : 's'}${p.secs ? ' · ' + fmtHours(p.secs) : ''}</div>
     <div class="pbar"><i style="width:${p.pct * 100}%"></i></div></div>`;
@@ -405,7 +413,7 @@ function render() {
       <section class="scene chero">${sceneTag('c-' + c.id, p.pct)}
         <div class="chero-in">
           <div class="ctools"><button class="btn ghost small" data-act="back">${ico('back')} Courses</button><span class="spacer"></span>
-            <button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan" title="Rescan folder">${ico('refresh')}</button>` : ''}</div>
+            <button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan" title="Rescan folder">${ico('refresh')}</button>` : ''}<button class="btn ghost small danger-ghost" data-del="${c.id}" title="Delete course">${ico('trash')} Delete</button></div>
           <div class="chead"><div class="cpct">${Math.round(p.pct * 100)}<small>%</small></div>
             <div class="ctitle"><p class="kicker">${p.complete ? 'Summit reached' : 'Course progress'}</p><h1 title="${esc(c.title)}">${esc(c.title)}</h1>
               <div class="hint">${p.done} of ${p.total} lessons · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'}${p.secs ? ` · ${fmtHours(p.secsDone)} of ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Open course ${ico('link-out')}</a>` : ''}</div></div></div>
@@ -574,9 +582,10 @@ async function rescan(c) {
 
 /* ---------------- Events ---------------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-secdone],[data-mode],[data-video],[data-emoji]'); if (!t) return;
+  const t = e.target.closest('[data-del],[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-secdone],[data-mode],[data-video],[data-emoji]'); if (!t) return;
   const d = t.dataset; const c = S.courses.find(x => x.id === openCourse);
-  if (d.tab) go(d.tab);
+  if (d.del) deleteCourse(d.del);
+  else if (d.tab) go(d.tab);
   else if (d.chk || d.play) { const [cid, lid] = (d.chk || d.play).split('|'); toggleLesson(cid, lid, e); const row = $(`[data-l="${lid}"]`); row?.classList.add('just'); }
   else if (d.open) go('course', d.open);
   else if (d.page) { const [k, dd] = d.page.split('|'); pages[k] = Math.max(0, (pages[k] || 0) + +dd); render(); }
@@ -598,7 +607,7 @@ document.addEventListener('click', async e => {
     case 'edit': editModal(c); break;
     case 'rescan': rescan(c); break;
     case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;
-    case 'delete': if (confirm('Delete this course?')) { c.deleted = true; c.updatedAt = now(); save(); closeModal(); go('courses'); } break;
+    case 'delete': closeModal(); deleteCourse(c.id); break;
     case 'markPlayed': { const [cid, lid] = $('#modalCard').dataset.key.split('|'); closeModal(); toggleLesson(cid, lid, e, true); break; }
     case 'saveSettings': S.profile = { name: $('#setName').value.trim() || 'Jo', dailyGoal: Math.max(10, +$('#setGoal').value || 60), t: now() }; FX.muted = $('#setMute').checked; localStorage.setItem('joera.mute', FX.muted ? '1' : '0'); save(); renderHUD(); toast('check', 'Saved'); break;
     case 'connect': localStorage.setItem('joera.clientId', $('#setClient').value.trim()); Sync.token = null; Sync.run(true); break;
