@@ -318,3 +318,59 @@ h2{font-weight:400}
 .sgrid .row{margin-top:12px}
 .sgrid label.inline{display:flex;gap:8px;align-items:center}
 @container main (max-width:780px){.sgrid{grid-template-columns:minmax(0,1fr);gap:10px}.sgrid .card{padding:12px 14px}.sgrid label{margin-top:8px}}
+
+/* ---------- density pass (refactoring-ui: 4/8/16/24/32 spacing, 12-14-16-18-24-30 type, labels quieter than values) ---------- */
+body{font-size:15px}
+.hint{font-size:13px;line-height:1.6}
+.page{gap:16px}
+.phead h2{font-size:20px}
+/* summit panel replaces the four empty stat boxes */
+.summit{grid-area:stats;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:24px;min-height:0}
+.summit small{display:block;color:var(--muted);font-size:12px}
+.lvlblock{display:flex;align-items:center;gap:16px}
+.lvlblock b{display:block;font-family:var(--f-num);font-weight:400;font-size:20px;color:var(--ice)}
+.xpline{font-family:var(--f-num);font-size:20px;font-weight:300;color:var(--ice)}.xpline small{display:inline;font-size:13px}
+.summit>.pbar{margin:-12px 0 0}
+.goalblock{display:flex;align-items:center;gap:16px}
+.goal.big{width:64px;height:64px;flex:none}.goal.big span{font-size:14px}
+.goalblock b{display:block;font-family:var(--f-num);font-weight:300;font-size:26px;color:var(--ice);line-height:1.2}
+.goalblock em,.kv em{font-style:normal;font-size:13px;color:var(--muted)}
+.kv{margin:0;display:flex;flex-direction:column}
+.kv div{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-top:1px solid var(--edge)}
+.kv dt{color:var(--muted);font-size:14px}
+.kv dd{margin:0;font-family:var(--f-num);font-weight:300;font-size:22px;color:var(--ice);font-variant-numeric:tabular-nums}
+@container main (min-width:781px){.home{grid-template-columns:minmax(0,1fr) minmax(280px,30%)}}
+.next{padding:16px}.next .t b{font-size:15px}.next .t small{font-size:13px}
+.heat i{width:10px;height:10px}.heat{grid-template-rows:repeat(7,10px);gap:5px}
+@container main (max-width:780px){
+  .summit{padding:12px 16px;gap:8px}
+  .summit .lvlblock,.summit>.pbar,.summit .goalblock{display:none}
+  .kv{flex-direction:row}.kv div{flex:1;flex-direction:column;align-items:center;border-top:0;padding:4px}
+  .kv div+div{border-inline-start:1px solid var(--edge)}
+  .kv dt{font-size:11px;order:2}.kv dd{font-size:20px}
+}
+/* course cards */
+.cgrid .ccard{padding:16px}
+.cgrid .ccard h3{font-size:17px}
+.ccard .meta{font-size:13px}
+/* course page */
+.lgrid .lesson .tt{font-size:15px}
+.lesson .dur{font-size:13px}.lesson .xp{font-size:12px}
+.sbar .st b{font-size:20px}
+.cinfo h2{font-size:22px}
+/* trophies: content scales with the tile */
+.tgrid{justify-content:center;align-content:center}
+.tgrid .trophy{gap:4px}
+.tgrid .trophy .ic{font-size:clamp(22px,28cqmin,40px)}
+.tgrid .trophy b{font-size:clamp(13px,10cqmin,16px)}
+.tgrid .trophy small{font-size:clamp(11px,8cqmin,13px)}
+/* settings: a centred, width-constrained sheet instead of stretched cards */
+.sgrid{max-width:960px;width:100%;margin:0 auto;align-content:center;gap:16px}
+.sgrid .card{padding:24px}
+.sgrid h3{font-size:18px;margin-bottom:8px}
+.phead:has(+.sgrid){max-width:960px;width:100%;margin:0 auto}
+.page:has(>.sgrid){justify-content:center}
+.page>.sgrid{flex:none}
+.addcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-style:dashed;color:var(--muted);font:inherit;text-align:center;padding:24px}
+.addcard .ico{font-size:28px;color:var(--glow)}.addcard span{font-family:var(--f-num);font-size:17px;color:var(--text)}.addcard small{max-width:26ch;line-height:1.5}
+.addcard:hover{border-color:var(--edge-hi);color:var(--text)}

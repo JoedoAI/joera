@@ -344,11 +344,13 @@ function heatmap(st) {
 /* Every page fills the window exactly: no scrolling. Lists that can grow (courses, lessons) are split into pages sized to the space. */
 const pages = {}, curSec = {};
 const pager = (key, n, p) => n > 1 ? `<div class="pager"><button class="pg" data-page="${key}|-1" ${p ? '' : 'disabled'} aria-label="Previous page">${ico('back')}</button><span>${p + 1} / ${n}</span><button class="pg fwd" data-page="${key}|1" ${p < n - 1 ? '' : 'disabled'} aria-label="Next page">${ico('back')}</button></div>` : '';
-function paged(el, items, key, minW, minH, gap = 12) {
+function paged(el, items, key, minW, minH, gap = 12, maxH = 1e4, tight = true) {
   const W = el.clientWidth, H = el.clientHeight;
-  const cols = Math.max(1, Math.floor((W + gap) / (minW + gap))), rows = Math.max(1, Math.floor((H + gap) / (minH + gap))), per = cols * rows;
+  const colsFit = Math.max(1, Math.floor((W + gap) / (minW + gap))), rowsFit = Math.max(1, Math.floor((H + gap) / (minH + gap)));
+  // use as few columns as the list needs, and don't stretch rows past maxH: short lists stay compact instead of spreading out
+  const cols = tight ? Math.min(colsFit, Math.max(1, Math.ceil(items.length / rowsFit))) : colsFit, rows = Math.min(rowsFit, Math.max(1, Math.ceil(items.length / cols))), per = cols * rowsFit;
   const n = Math.max(1, Math.ceil(items.length / per)), p = Math.min(pages[key] || 0, n - 1); pages[key] = p;
-  el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+  el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${items.length > per ? rowsFit : rows},minmax(0,${maxH}px))`; el.style.alignContent = 'start';
   el.innerHTML = items.slice(p * per, p * per + per).join('');
   return { n, p };
 }
@@ -356,7 +358,9 @@ function fitAll(items, el, ratio = 1.4, minH = 56, gap = 10) { // choose the gri
   const W = el.clientWidth, H = el.clientHeight, n = items.length; let best = null;
   for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), tw = (W - gap * (cols - 1)) / cols, th = (H - gap * (rows - 1)) / rows; const s = Math.min(tw / ratio, th); if (th >= minH * .6 && (!best || s > best.s)) best = { cols, rows, s }; }
   best ||= { cols: Math.ceil(Math.sqrt(n)), rows: Math.ceil(n / Math.ceil(Math.sqrt(n))) };
-  el.style.gridTemplateColumns = `repeat(${best.cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${best.rows},minmax(0,1fr))`; el.innerHTML = items.join('');
+  // tiles never grow past a comfortable size: the grid centres instead of stretching into empty boxes
+  const tw = Math.min((W - gap * (best.cols - 1)) / best.cols, 230), th = Math.min((H - gap * (best.rows - 1)) / best.rows, 150);
+  el.style.gridTemplateColumns = `repeat(${best.cols},${tw}px)`; el.style.gridTemplateRows = `repeat(${best.rows},${th}px)`; el.innerHTML = items.join('');
 }
 const lessonRow = (c, l) => `<div class="lesson ${isDone(c.id, l.id) ? 'done' : ''}" data-l="${l.id}">
   <button class="chk" data-chk="${c.id}|${l.id}" aria-label="Mark as done">${isDone(c.id, l.id) ? ico('check') : ''}</button>
@@ -371,8 +375,13 @@ function render() {
     v.innerHTML = `<div class="page home">
       <section class="scene">${sceneTag('hero', st.lvl.rest / st.lvl.need)}<div class="scene-text"><p class="kicker">${greet}, ${esc(S.profile.name)}</p>
         <h1>Road to level ${st.lvl.L + 1}</h1><p class="sub">${st.lvl.need - st.lvl.rest} XP to the summit. ${st.today >= S.profile.dailyGoal ? 'Daily goal reached.' : `${S.profile.dailyGoal - st.today} XP left for today's goal.`}</p></div></section>
-      <div class="stats"><div class="stat"><b>${st.xp}</b><span>Total XP</span></div><div class="stat"><b>${st.lessons}</b><span>Lessons done</span></div>
-        <div class="stat"><b>${fmtHours(st.secs)}</b><span>Time learned</span></div><div class="stat"><b>${st.best}</b><span>Best streak</span></div></div>
+      <aside class="card summit">
+        <div class="lvlblock"><div class="lvl-badge"><span class="lvl-num">${st.lvl.L}</span></div><div><small>Level ${st.lvl.L}</small><b>${st.lvl.rank}</b></div><span class="spacer"></span><span class="xpline">${st.lvl.rest}<small> / ${st.lvl.need} XP</small></span></div>
+        <div class="pbar"><i style="width:${st.lvl.rest / st.lvl.need * 100}%"></i></div>
+        <div class="goalblock"><div class="goal big"><svg viewBox="0 0 36 36"><circle class="goal-bg" cx="18" cy="18" r="15"/><circle class="goal-fg" cx="18" cy="18" r="15" style="stroke-dashoffset:${94.25 * (1 - Math.min(1, st.today / S.profile.dailyGoal))}"/></svg><span>${Math.round(Math.min(1, st.today / S.profile.dailyGoal) * 100)}%</span></div>
+          <div><small>Today</small><b>${st.today} <em>/ ${S.profile.dailyGoal} XP</em></b><small>${st.streak ? `${st.streak}-day streak` : 'Start a streak today'}</small></div></div>
+        <dl class="kv"><div><dt>Total XP</dt><dd>${st.xp}</dd></div><div><dt>Lessons done</dt><dd>${st.lessons}</dd></div><div><dt>Time learned</dt><dd>${fmtHours(st.secs)}</dd></div><div><dt>Best streak</dt><dd>${st.best} <em>day${st.best === 1 ? '' : 's'}</em></dd></div></dl>
+      </aside>
       <div class="nextwrap"><h2>Pick up where you left off ${active.length > 1 ? `<span class="sub">${active.length} active</span>` : ''}</h2>
         ${active.length ? `<div class="nextrow" data-items="${active.length}">${active.map(c => { const n = nextLesson(c); return `<div class="card next"><button class="play" data-play="${c.id}|${n.l.id}" title="Mark as done">${ico('check')}</button><div class="t clickable" data-open="${c.id}"><b>${esc(n.l.title)}</b><small>${esc(c.title)} · ${esc(n.s.title)}</small><div class="pbar"><i style="width:${st.per[c.id].pct * 100}%"></i></div></div></div>`; }).join('')}</div>`
         : `<div class="card empty"><span>${ico('peak')} No active course yet.</span><button class="btn small" data-act="add">${ico('plus')} Add course</button></div>`}</div>
@@ -382,7 +391,7 @@ function render() {
     const cs = liveCourses();
     v.innerHTML = `<div class="page"><div class="phead"><h2>Courses <span class="sub">${cs.length}</span></h2><span class="spacer"></span><span id="pgSlot"></span><button class="btn small" data-act="add">${ico('plus')} New course</button></div>
       ${cs.length ? '<div class="fill cgrid"></div>' : `<div class="card empty fill"><span>${ico('layers')} No courses yet.</span><button class="btn small" data-act="add">${ico('plus')} Add your first course</button></div>`}</div>`;
-    if (cs.length) { const r = paged($('.cgrid', v), cs.map(c => courseCard(c, st.per[c.id])), 'courses', 250, 190, 14); $('#pgSlot').innerHTML = pager('courses', r.n, r.p); }
+    if (cs.length) { const r = paged($('.cgrid', v), [...cs.map(c => courseCard(c, st.per[c.id])), `<button class="card addcard" data-act="add">${ico('plus')}<span>Add a course</span><small>From a folder on this computer, or paste an online course outline</small></button>`], 'courses', 250, 190, 14, 280, false); $('#pgSlot').innerHTML = pager('courses', r.n, r.p); }
   } else if (tab === 'course') {
     const c = S.courses.find(x => x.id === openCourse); if (!c) return go('courses');
     const p = st.per[c.id]; if (!c.sections.length) return go('courses');
@@ -403,12 +412,12 @@ function render() {
         <div class="pbar"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
         <div class="fill lgrid"></div><div id="pgSlot" class="pgfoot"></div>
       </div></div>`;
-    const key = 'l-' + c.id + '-' + si, r = paged($('.lgrid', v), s.lessons.map(l => lessonRow(c, l)), key, 320, 38, 0); $('#pgSlot').innerHTML = pager(key, r.n, r.p);
+    const key = 'l-' + c.id + '-' + si, r = paged($('.lgrid', v), s.lessons.map(l => lessonRow(c, l)), key, 320, 40, 0, 52); $('#pgSlot').innerHTML = pager(key, r.n, r.p);
   } else if (tab === 'trophies') {
     const got = ACH.filter(a => a[4](st)).length, nextR = RANKS[Math.min(RANKS.length - 1, RANKS.indexOf(st.lvl.rank) + 1)];
     v.innerHTML = `<div class="page"><div class="phead"><h2>Achievements <span class="sub">${got}/${ACH.length}</span></h2><span class="spacer"></span>
       <span class="hint">Rank <b style="color:var(--ice)">${st.lvl.rank}</b>${nextR !== st.lvl.rank ? ` · next: ${nextR} at level ${(RANKS.indexOf(nextR)) * 5 + 1}` : ''}</span></div><div class="fill tgrid"></div></div>`;
-    fitAll(ACH.map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}" title="${a[3]}"><span class="ic">${ico(a[1])}</span><b>${a[2]}</b><small>${a[3]}</small></div>`), $('.tgrid', v), 1.3, 60, 10);
+    fitAll([...ACH].sort((x, y) => y[4](st) - x[4](st)).map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}" title="${a[3]}"><span class="ic">${ico(a[1])}</span><b>${a[2]}</b><small>${a[3]}</small></div>`), $('.tgrid', v), 1.3, 60, 10);
   } else if (tab === 'settings') {
     const last = +localStorage.getItem('joera.lastSync');
     v.innerHTML = `<div class="page"><div class="phead"><h2>Settings</h2></div><div class="fill sgrid">
