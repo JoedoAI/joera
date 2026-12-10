@@ -4,7 +4,7 @@
   --edge:rgba(120,170,255,.18); --edge-hi:rgba(140,190,255,.45);
   --line:#3C78FF; --glow:#78B4FF; --ice:#CFE5FF; --text:#E4EEFF; --muted:#7F93C4;
   --done:#A9EEFF; --danger:#FF7A93;
-  --f-ar:"IBM Plex Sans",system-ui,sans-serif; --f-num:"Montserrat","IBM Plex Sans",sans-serif;
+  --f-ar:"Manrope",system-ui,sans-serif; --f-num:"Sora","Manrope",sans-serif;
   --haze:radial-gradient(ellipse 90% 55% at 50% -10%,#1A47B8 0%,#0A1F63 35%,transparent 70%);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,7 +71,7 @@ h2 .sub,.sub{color:var(--muted);font-size:13px;font-weight:400}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene-text{position:absolute;top:24px;inset-inline-start:26px;max-width:60%;z-index:1}
 .scene-text .kicker{color:var(--muted);font-size:13px}
-.scene-text h1{font-family:var(--f-ar);font-weight:300;font-size:clamp(26px,4vw,40px);line-height:1.25;color:var(--ice);margin:4px 0}
+.scene-text h1{font-family:var(--f-num);font-weight:200;letter-spacing:-.02em;font-size:clamp(26px,4vw,40px);line-height:1.25;color:var(--ice);margin:4px 0}
 .scene-text .sub{color:var(--muted);font-size:14px}
 
 /* Stats strip */
@@ -159,7 +159,8 @@ h2 .sub,.sub{color:var(--muted);font-size:13px;font-weight:400}
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
   background:rgba(4,12,44,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--edge)}
 .tabs button{flex:1;max-width:160px;position:relative;background:none;border:0;padding:8px 6px 10px;color:var(--muted);font-weight:400;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s}
-.tabs button .ico,.tabs button span{font-size:20px}
+.tabs button .ico{font-size:20px}
+.tabs button span{font-size:12px;font-weight:500;letter-spacing:.01em}
 .tabs button.active{color:var(--ice)}
 .tabs button.active::before{content:"";position:absolute;top:-5px;left:20%;right:20%;height:1px;background:var(--glow);box-shadow:0 0 6px var(--glow)}
 .tabs button.active::after{content:"";position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ice);box-shadow:0 0 8px var(--glow)}
@@ -201,7 +202,7 @@ video{width:100%;border-radius:3px;background:#000;max-height:70vh}
 .levelup .box{position:relative;z-index:1;text-align:center;animation:fade .6s;padding:40px 60px;background:radial-gradient(closest-side,rgba(3,8,32,.85),rgba(3,8,32,0))}
 .levelup small{color:var(--muted);font-size:13px}
 .levelup .lv{font-weight:200;font-size:120px;line-height:1.1;color:var(--ice);text-shadow:0 0 30px rgba(120,180,255,.8),0 0 70px rgba(60,120,255,.5)}
-.levelup h1{margin:0;font-family:var(--f-ar);font-weight:300;font-size:30px;color:var(--ice)}
+.levelup h1{margin:0;font-family:var(--f-num);font-weight:300;letter-spacing:-.01em;font-size:30px;color:var(--ice)}
 .levelup p{color:var(--glow);font-family:var(--f-num);font-weight:500;letter-spacing:.4em;margin:0 0 6px}
 
 .empty{text-align:center;padding:40px 16px;color:var(--muted)}
@@ -219,3 +220,10 @@ video{width:100%;border-radius:3px;background:#000;max-height:70vh}
   .levelup .lv{font-size:96px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* type: Sora for display and numbers, Manrope for reading text */
+h1,h2,h3,.sec-h b,.ccard h3,.next b{font-family:var(--f-num);letter-spacing:-.01em}
+h2{font-weight:400}
+.ccard h3,.next b,.sec-h b{font-weight:400}
+.stat b,.ccard .pct{font-weight:200}
+.hint,.meta,small,label{font-family:var(--f-ar)}
