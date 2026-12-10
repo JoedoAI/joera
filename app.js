@@ -394,6 +394,9 @@ function render(keep) {
         <label>هدف XP اليومي</label><input type="number" id="setGoal" min="10" step="10" value="${S.profile.dailyGoal}">
         <label><input type="checkbox" id="setMute" ${FX.muted ? 'checked' : ''}> كتم الأصوات</label>
         <div class="row" style="margin-top:12px"><button class="btn" data-act="saveSettings">حفظ</button></div></div>
+      <h2>التطبيق</h2>
+      <div class="card"><div class="hint">${Install.standalone() ? 'JoEra شغال دلوقتي كتطبيق مستقل.' : Install.evt ? 'ثبّت JoEra كتطبيق: هيبقى له أيقونة وشباك لوحده من غير شريط المتصفح، وبيتحدث لوحده.' : 'لو زرار التثبيت مش ظاهر: افتح قايمة المتصفح (⋮) واختار Install app أو Add to Home screen.'}</div>
+        ${Install.evt && !Install.standalone() ? `<div class="row" style="margin-top:12px"><button class="btn" data-act="install">${ico('download')} ثبّت التطبيق</button></div>` : ''}</div>
       <h2>Google Drive</h2>
       <div class="card"><div class="hint">الداتا بتتحفظ في <b>My Drive / claude / JoEra / joera-data.json</b> وبتتدمج تلقائي بين الكمبيوتر والموبايل.<br>آخر مزامنة: ${last ? new Date(last).toLocaleString('ar-EG') : 'لسه'}</div>
         <label>OAuth Client ID</label><input type="text" id="setClient" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" value="${esc(Sync.clientId())}">
@@ -509,11 +512,23 @@ document.addEventListener('click', async e => {
     case 'markPlayed': { const [cid, lid] = $('#modalCard').dataset.key.split('|'); closeModal(); toggleLesson(cid, lid, e, true); break; }
     case 'saveSettings': S.profile = { name: $('#setName').value.trim() || 'Jo', dailyGoal: Math.max(10, +$('#setGoal').value || 60), t: now() }; FX.muted = $('#setMute').checked; localStorage.setItem('joera.mute', FX.muted ? '1' : '0'); save(); renderHUD(); toast('check', 'اتحفظ'); break;
     case 'connect': localStorage.setItem('joera.clientId', $('#setClient').value.trim()); Sync.token = null; Sync.run(true); break;
+    case 'install': Install.run(); break;
     case 'export': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = `joera-backup-${dayKey(now())}.json`; a.click(); break; }
     case 'import': { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = async () => { try { S = merge(S, JSON.parse(await i.files[0].text())); save(); renderHUD(); render(); toast('check', 'اتدمجت النسخة'); } catch (er) { toast('alert', er.message); } }; i.click(); break; }
   }
 });
 $('#syncBtn').onclick = () => Sync.run(true);
+
+/* ---------------- Install as an app (Chrome / Edge / Android) ---------------- */
+const Install = {
+  evt: null,
+  standalone: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  async run() { if (!this.evt) return; this.evt.prompt(); const r = await this.evt.userChoice; if (r.outcome === 'accepted') this.evt = null; this.sync(); },
+  sync() { $('#installBtn').hidden = !this.evt || this.standalone(); if (tab === 'settings') render(true); },
+};
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); Install.evt = e; Install.sync(); });
+addEventListener('appinstalled', () => { Install.evt = null; Install.sync(); toast('check', 'JoEra اتثبت كتطبيق', 'افتحه من الأيقونة على الشاشة'); });
+$('#installBtn').onclick = () => Install.run();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && localStorage.getItem('joera.linked')) Sync.run(false); });
 
