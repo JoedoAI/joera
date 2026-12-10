@@ -146,14 +146,16 @@ function levelUp(lvl) {
 }
 
 /* ---------------- Progress actions ---------------- */
-function toggleLesson(cid, lid, ev, force) {
-  const before = stats(); const key = cid + ':' + lid; const val = force ?? !S.done[key]?.v;
-  if (!!S.done[key]?.v === val) return;
-  S.done[key] = { v: val, t: now() }; save();
+function toggleLesson(cid, lid, ev, force) { setLessons(cid, [lid], force ?? !isDone(cid, lid), ev); }
+// Mark many lessons at once (a whole section or course): one save, one round of rewards.
+function setLessons(cid, lids, val, ev) {
+  const todo = lids.filter(lid => isDone(cid, lid) !== val); if (!todo.length) return;
+  const before = stats(), t = now();
+  todo.forEach(lid => S.done[cid + ':' + lid] = { v: val, t }); save();
   const after = stats();
   const x = ev?.clientX ?? innerWidth / 2, y = ev?.clientY ?? innerHeight / 2;
   if (val) {
-    FX.ding(); FX.burst(x, y, 26); FX.float(x - 20, y - 20, `+${after.xp - before.xp} XP`);
+    FX.ding(); FX.burst(x, y, todo.length > 1 ? 60 : 26); FX.float(x - 20, y - 20, `+${after.xp - before.xp} XP`);
     if (after.sectionsDone > before.sectionsDone) { setTimeout(() => { FX.bonus(); FX.burst(innerWidth / 2, innerHeight / 3, 80); toast('key', 'Section complete', `+${SECTION_BONUS} XP bonus`); }, 250); }
     if (after.coursesDone > before.coursesDone) { setTimeout(() => { FX.rain(); FX.fanfare(); toast('crown', 'Summit reached: course complete', `+${COURSE_BONUS} XP`); }, 600); }
     if (after.lvl.L > before.lvl.L) setTimeout(() => levelUp(after.lvl), 900);
@@ -397,22 +399,37 @@ function render() {
     const p = st.per[c.id]; if (!c.sections.length) return go('courses');
     if (curSec[c.id] == null) { const n = nextLesson(c); curSec[c.id] = n ? c.sections.indexOf(n.s) : 0; }
     const si = curSec[c.id] = Math.min(curSec[c.id], c.sections.length - 1), s = c.sections[si], sd = s.lessons.filter(l => isDone(c.id, l.id)).length;
-    v.innerHTML = `<div class="page cpage">
-      <div class="cside">
-        <div class="phead"><button class="btn ghost small" data-act="back">${ico('back')} Back</button><span class="spacer"></span><button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan" title="Rescan folder">${ico('refresh')}</button>` : ''}</div>
-        <section class="scene">${sceneTag('c-' + c.id, p.pct)}<div class="scene-text"><p class="kicker">${p.complete ? 'Summit reached' : 'Course progress'}</p><h1>${Math.round(p.pct * 100)}%</h1></div></section>
-        <div class="cinfo"><h2>${esc(c.title)}</h2><div class="hint">${p.done} of ${p.total} lessons · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'}${p.secs ? ` · ${fmtHours(p.secsDone)} of ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Open course ${ico('link-out')}</a>` : ''}</div></div>
-      </div>
-      <div class="cmain card">
-        <div class="trail">${c.sections.map((x, i) => { const dn = x.lessons.every(l => isDone(c.id, l.id)); return `<button class="node ${i === si ? 'on' : ''} ${dn ? 'clr' : ''}" data-secgo="${i}" title="${i + 1}. ${esc(x.title)}" aria-label="Section ${i + 1}"></button>`; }).join('')}</div>
-        <div class="sbar"><button class="pg" data-secstep="-1" ${si ? '' : 'disabled'} aria-label="Previous section">${ico('back')}</button>
-          <div class="st"><small>Section ${si + 1} of ${c.sections.length}</small><b title="${esc(s.title)}">${esc(s.title)}</b></div>
-          <span class="sc ${sd === s.lessons.length ? 'clr' : ''}">${sd}/${s.lessons.length}</span>
-          <button class="pg fwd" data-secstep="1" ${si < c.sections.length - 1 ? '' : 'disabled'} aria-label="Next section">${ico('back')}</button></div>
-        <div class="pbar"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
-        <div class="fill lgrid"></div><div id="pgSlot" class="pgfoot"></div>
+    const secDone = x => x.lessons.filter(l => isDone(c.id, l.id)).length, sAll = sd === s.lessons.length;
+    const secMin = x => x.lessons.reduce((m, l) => m + (l.dur || 0), 0);
+    v.innerHTML = `<div class="page cview">
+      <section class="scene chero">${sceneTag('c-' + c.id, p.pct)}
+        <div class="chero-in">
+          <div class="ctools"><button class="btn ghost small" data-act="back">${ico('back')} Courses</button><span class="spacer"></span>
+            <button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan" title="Rescan folder">${ico('refresh')}</button>` : ''}</div>
+          <div class="chead"><div class="cpct">${Math.round(p.pct * 100)}<small>%</small></div>
+            <div class="ctitle"><p class="kicker">${p.complete ? 'Summit reached' : 'Course progress'}</p><h1 title="${esc(c.title)}">${esc(c.title)}</h1>
+              <div class="hint">${p.done} of ${p.total} lessons · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'}${p.secs ? ` · ${fmtHours(p.secsDone)} of ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Open course ${ico('link-out')}</a>` : ''}</div></div></div>
+          <div class="cbar"><div class="pbar"><i style="width:${p.pct * 100}%"></i></div>
+            <button class="btn small ${p.complete ? 'ghost' : ''}" data-act="courseDone">${ico(p.complete ? 'undo' : 'check')} ${p.complete ? 'Mark course not done' : 'Mark course complete'}</button></div>
+        </div></section>
+      <div class="cbody">
+        <div class="card secs"><div class="ph"><b>Sections</b><span class="hint">${c.sections.filter(x => secDone(x) === x.lessons.length).length}/${c.sections.length} cleared</span></div><div class="fill seclist"></div><div id="pgSecs" class="pgfoot"></div></div>
+        <div class="card lpane">
+          <div class="lhead"><button class="pg" data-secstep="-1" ${si ? '' : 'disabled'} aria-label="Previous section">${ico('back')}</button>
+            <div class="st"><small>Section ${si + 1} of ${c.sections.length} · ${sd}/${s.lessons.length} done</small><b title="${esc(s.title)}">${esc(s.title)}</b></div>
+            <button class="pg fwd" data-secstep="1" ${si < c.sections.length - 1 ? '' : 'disabled'} aria-label="Next section">${ico('back')}</button></div>
+          <div class="lbar"><div class="pbar"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
+            <button class="btn small ${sAll ? 'ghost' : ''}" data-secdone="${si}">${ico(sAll ? 'undo' : 'check')} ${sAll ? 'Mark section not done' : 'Mark section done'}</button></div>
+          <div class="fill lgrid"></div><div id="pgSlot" class="pgfoot"></div>
+        </div>
       </div></div>`;
-    const key = 'l-' + c.id + '-' + si, r = paged($('.lgrid', v), s.lessons.map(l => lessonRow(c, l)), key, 320, 40, 0, 52); $('#pgSlot').innerHTML = pager(key, r.n, r.p);
+    const secRow = (x, i) => { const n = secDone(x), all = n === x.lessons.length, m = secMin(x);
+      return `<div class="secrow ${i === si ? 'on' : ''} ${all ? 'clr' : ''}" data-secgo="${i}" role="button" tabindex="0">
+        <button class="chk" data-secdone="${i}" aria-label="${all ? 'Mark section not done' : 'Mark section done'}" title="${all ? 'Mark section not done' : 'Mark whole section done'}">${all ? ico('check') : ''}</button>
+        <span class="sx"><b title="${esc(x.title)}">${/^\d/.test(x.title) ? '' : i + 1 + '. '}${esc(x.title)}</b><small>${n}/${x.lessons.length} lessons${m ? ' · ' + fmtDur(m) : ''}</small><i class="mini"><i style="width:${n / x.lessons.length * 100}%"></i></i></span></div>`; };
+    const sk = 's-' + c.id; if (pages[sk] == null) pages[sk] = 0;
+    const rs = paged($('.seclist', v), c.sections.map(secRow), sk, 200, 62, 6, 76); $('#pgSecs').innerHTML = pager(sk, rs.n, rs.p);
+    const key = 'l-' + c.id + '-' + si, r = paged($('.lgrid', v), s.lessons.map(l => lessonRow(c, l)), key, 300, 44, 0, 52); $('#pgSlot').innerHTML = pager(key, r.n, r.p);
   } else if (tab === 'trophies') {
     const got = ACH.filter(a => a[4](st)).length, nextR = RANKS[Math.min(RANKS.length - 1, RANKS.indexOf(st.lvl.rank) + 1)];
     v.innerHTML = `<div class="page"><div class="phead"><h2>Achievements <span class="sub">${got}/${ACH.length}</span></h2><span class="spacer"></span>
@@ -521,12 +538,13 @@ async function rescan(c) {
 
 /* ---------------- Events ---------------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-mode],[data-video],[data-emoji]'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-secdone],[data-mode],[data-video],[data-emoji]'); if (!t) return;
   const d = t.dataset; const c = S.courses.find(x => x.id === openCourse);
   if (d.tab) go(d.tab);
   else if (d.chk || d.play) { const [cid, lid] = (d.chk || d.play).split('|'); toggleLesson(cid, lid, e); const row = $(`[data-l="${lid}"]`); row?.classList.add('just'); }
   else if (d.open) go('course', d.open);
   else if (d.page) { const [k, dd] = d.page.split('|'); pages[k] = Math.max(0, (pages[k] || 0) + +dd); render(); }
+  else if (d.secdone != null && c) { const x = c.sections[+d.secdone], all = x.lessons.every(l => isDone(c.id, l.id)); curSec[c.id] = +d.secdone; setLessons(c.id, x.lessons.map(l => l.id), !all, e); }
   else if (d.secgo) { curSec[openCourse] = +d.secgo; render(); }
   else if (d.secstep) { curSec[openCourse] = Math.max(0, (curSec[openCourse] || 0) + +d.secstep); render(); }
   else if (d.mode) addCourseModal(d.mode);
@@ -538,6 +556,8 @@ document.addEventListener('click', async e => {
     case 'pick': pickFolder(); break;
     case 'create': createCourse(); break;
     case 'back': go('courses'); break;
+    case 'courseDone': { const ids = c.sections.flatMap(x => x.lessons.map(l => l.id)), all = ids.every(id => isDone(c.id, id));
+      if (confirm(all ? 'Mark every lesson in this course as not done?' : `Mark all ${ids.length} lessons in "${c.title}" as done?`)) setLessons(c.id, ids, !all, e); break; }
     case 'edit': editModal(c); break;
     case 'rescan': rescan(c); break;
     case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;

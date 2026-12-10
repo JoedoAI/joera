@@ -15,6 +15,7 @@
     flame: '<path d="M12 21 L7 16 L8 11 L11 13 L12 3 L17 10 L17 16 Z"/><path d="M12 21 V15"/>',
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     check: '<path d="M4 12 L9 17 L20 6"/>',
+    undo: '<path d="M9 14 L4 9 L9 4"/><path d="M4 9 H14 a6 6 0 0 1 0 12 H10"/>',
     play: '<path d="M7 4 L19 12 L7 20 Z"/>',
     folder: '<path d="M3 6 H10 L12 8 H21 V19 H3 Z"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12 H21"/><path d="M12 3 L16 12 L12 21 L8 12 Z"/>',
