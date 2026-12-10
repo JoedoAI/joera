@@ -536,4 +536,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 renderHUD(); render();
 Sync.status('off', Sync.clientId() ? 'Click to sync' : 'Drive not connected');
 if (localStorage.getItem('joera.linked')) window.addEventListener('load', () => setTimeout(() => Sync.run(false), 800));
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // when a new version is published, the new worker takes over and the app reloads once into it
+  const hadWorker = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !reloaded && $('#modal').hidden) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+}
