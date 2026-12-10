@@ -301,7 +301,6 @@ const Sync = {
 
 /* ---------------- Rendering ---------------- */
 let tab = 'home', openCourse = null;
-const openSecs = new Set();
 
 function renderHUD(st = stats()) {
   const { lvl } = st;
@@ -311,7 +310,7 @@ function renderHUD(st = stats()) {
   const g = Math.min(1, st.today / S.profile.dailyGoal); $('#goalRing').style.strokeDashoffset = 94.25 * (1 - g); $('#goalText').textContent = st.today;
 }
 
-function go(t, cid) { tab = t; openCourse = cid ?? null; $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t || (t === 'course' && b.dataset.tab === 'courses'))); render(); scrollTo({ top: 0 }); }
+function go(t, cid) { tab = t; openCourse = cid ?? null; $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t || (t === 'course' && b.dataset.tab === 'courses'))); render(); }
 
 function nextLesson(c) { for (const s of c.sections) for (const l of s.lessons) if (!isDone(c.id, l.id)) return { s, l }; return null; }
 
@@ -342,71 +341,94 @@ function heatmap(st) {
   return `<div class="heat">${cells.join('')}</div>`;
 }
 
-function render(keep) {
-  const st = stats(); const v = $('#view'); const y = scrollY;
+/* Every page fills the window exactly: no scrolling. Lists that can grow (courses, lessons) are split into pages sized to the space. */
+const pages = {}, curSec = {};
+const pager = (key, n, p) => n > 1 ? `<div class="pager"><button class="pg" data-page="${key}|-1" ${p ? '' : 'disabled'} aria-label="Previous page">${ico('back')}</button><span>${p + 1} / ${n}</span><button class="pg fwd" data-page="${key}|1" ${p < n - 1 ? '' : 'disabled'} aria-label="Next page">${ico('back')}</button></div>` : '';
+function paged(el, items, key, minW, minH, gap = 12) {
+  const W = el.clientWidth, H = el.clientHeight;
+  const cols = Math.max(1, Math.floor((W + gap) / (minW + gap))), rows = Math.max(1, Math.floor((H + gap) / (minH + gap))), per = cols * rows;
+  const n = Math.max(1, Math.ceil(items.length / per)), p = Math.min(pages[key] || 0, n - 1); pages[key] = p;
+  el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+  el.innerHTML = items.slice(p * per, p * per + per).join('');
+  return { n, p };
+}
+function fitAll(items, el, ratio = 1.4, minH = 56, gap = 10) { // choose the grid that shows every item as large as possible
+  const W = el.clientWidth, H = el.clientHeight, n = items.length; let best = null;
+  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), tw = (W - gap * (cols - 1)) / cols, th = (H - gap * (rows - 1)) / rows; const s = Math.min(tw / ratio, th); if (th >= minH * .6 && (!best || s > best.s)) best = { cols, rows, s }; }
+  best ||= { cols: Math.ceil(Math.sqrt(n)), rows: Math.ceil(n / Math.ceil(Math.sqrt(n))) };
+  el.style.gridTemplateColumns = `repeat(${best.cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${best.rows},minmax(0,1fr))`; el.innerHTML = items.join('');
+}
+const lessonRow = (c, l) => `<div class="lesson ${isDone(c.id, l.id) ? 'done' : ''}" data-l="${l.id}">
+  <button class="chk" data-chk="${c.id}|${l.id}" aria-label="Mark as done">${isDone(c.id, l.id) ? ico('check') : ''}</button>
+  <span class="tt ${c.type === 'local' && l.path && 'showDirectoryPicker' in window ? 'playable' : ''}" data-video="${c.id}|${l.id}" title="${esc(l.title)}">${esc(l.title)}</span>
+  <span class="xp">+${lessonXP(l)}</span><span class="dur">${fmtDur(l.dur)}</span></div>`;
+
+function render() {
+  const st = stats(), v = $('#view'); v.style.zoom = '';
   if (tab === 'home') {
     const active = liveCourses().filter(c => !st.per[c.id].complete && st.per[c.id].total);
-    const hour = new Date().getHours(); const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    v.innerHTML = `
+    const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    v.innerHTML = `<div class="page home">
       <section class="scene">${sceneTag('hero', st.lvl.rest / st.lvl.need)}<div class="scene-text"><p class="kicker">${greet}, ${esc(S.profile.name)}</p>
         <h1>Road to level ${st.lvl.L + 1}</h1><p class="sub">${st.lvl.need - st.lvl.rest} XP to the summit. ${st.today >= S.profile.dailyGoal ? 'Daily goal reached.' : `${S.profile.dailyGoal - st.today} XP left for today's goal.`}</p></div></section>
-      <div class="stats" style="margin-top:14px">
-        <div class="stat"><b>${st.xp}</b><span>Total XP</span></div>
-        <div class="stat"><b>${st.lessons}</b><span>Lessons done</span></div>
-        <div class="stat"><b>${fmtHours(st.secs)}</b><span>Time learned</span></div>
-        <div class="stat"><b>${st.best}</b><span>Best streak</span></div>
-      </div>
-      <h2>Pick up where you left off</h2>
-      ${active.length ? `<div class="grid">${active.map(c => { const n = nextLesson(c); return `<div class="card next"><button class="play" data-play="${c.id}|${n.l.id}" title="Mark as done">${ico('check')}</button><div class="t clickable" data-open="${c.id}"><b>${esc(n.l.title)}</b><small>${esc(c.title)} · ${esc(n.s.title)}</small><div class="pbar"><i style="width:${st.per[c.id].pct * 100}%"></i></div></div></div>`; }).join('')}</div>`
-        : `<div class="card empty"><span class="big">${ico('peak')}</span>No active course yet. Add a course to start climbing.<br><br><button class="btn" data-act="add">${ico('plus')} Add course</button></div>`}
-      <h2>Activity <span class="sub">last 20 weeks</span></h2><div class="card">${heatmap(st)}</div>`;
+      <div class="stats"><div class="stat"><b>${st.xp}</b><span>Total XP</span></div><div class="stat"><b>${st.lessons}</b><span>Lessons done</span></div>
+        <div class="stat"><b>${fmtHours(st.secs)}</b><span>Time learned</span></div><div class="stat"><b>${st.best}</b><span>Best streak</span></div></div>
+      <div class="nextwrap"><h2>Pick up where you left off ${active.length > 1 ? `<span class="sub">${active.length} active</span>` : ''}</h2>
+        ${active.length ? `<div class="nextrow" data-items="${active.length}">${active.map(c => { const n = nextLesson(c); return `<div class="card next"><button class="play" data-play="${c.id}|${n.l.id}" title="Mark as done">${ico('check')}</button><div class="t clickable" data-open="${c.id}"><b>${esc(n.l.title)}</b><small>${esc(c.title)} · ${esc(n.s.title)}</small><div class="pbar"><i style="width:${st.per[c.id].pct * 100}%"></i></div></div></div>`; }).join('')}</div>`
+        : `<div class="card empty"><span>${ico('peak')} No active course yet.</span><button class="btn small" data-act="add">${ico('plus')} Add course</button></div>`}</div>
+      <div class="heatwrap"><h2>Activity <span class="sub">last 20 weeks</span></h2><div class="card">${heatmap(st)}</div></div></div>`;
+    const nr = $('.nextrow', v); if (nr) { const cols = Math.max(1, Math.floor((nr.clientWidth + 12) / 272)); [...nr.children].forEach((el, i) => { if (i >= cols) el.remove(); }); nr.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; }
   } else if (tab === 'courses') {
     const cs = liveCourses();
-    v.innerHTML = `<div class="row"><h2 style="margin:0">Courses <span class="sub">${cs.length}</span></h2><span class="spacer"></span><button class="btn" data-act="add">${ico('plus')} New course</button></div>
-      <div class="grid" style="margin-top:14px">${cs.map(c => courseCard(c, st.per[c.id])).join('') || `<div class="card empty"><span class="big">${ico('layers')}</span>No courses yet</div>`}</div>`;
+    v.innerHTML = `<div class="page"><div class="phead"><h2>Courses <span class="sub">${cs.length}</span></h2><span class="spacer"></span><span id="pgSlot"></span><button class="btn small" data-act="add">${ico('plus')} New course</button></div>
+      ${cs.length ? '<div class="fill cgrid"></div>' : `<div class="card empty fill"><span>${ico('layers')} No courses yet.</span><button class="btn small" data-act="add">${ico('plus')} Add your first course</button></div>`}</div>`;
+    if (cs.length) { const r = paged($('.cgrid', v), cs.map(c => courseCard(c, st.per[c.id])), 'courses', 250, 190, 14); $('#pgSlot').innerHTML = pager('courses', r.n, r.p); }
   } else if (tab === 'course') {
     const c = S.courses.find(x => x.id === openCourse); if (!c) return go('courses');
-    const p = st.per[c.id]; const C = 2 * Math.PI * 38;
-    if (!keep && !openSecs.size) { const n = nextLesson(c); if (n) openSecs.add(n.s.id); }
-    v.innerHTML = `<button class="btn ghost small" data-act="back">${ico('back')} Back</button>
-      <section class="scene small" style="margin-top:12px">${sceneTag('c-' + c.id, p.pct)}<div class="scene-text"><p class="kicker">${p.complete ? 'Summit reached' : 'Course progress'}</p><h1>${Math.round(p.pct * 100)}%</h1></div></section>
-      <div class="card chead" style="margin-top:12px">
-        <div style="flex:1;min-width:0"><h2 style="margin:0">${esc(c.title)}</h2>
-          <div class="hint">${p.done}/${p.total} lesson${p.total === 1 ? '' : 's'} · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'}${p.secs ? ` · ${fmtHours(p.secsDone)} of ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--glow)">Open course ${ico('link-out')}</a>` : ''}${c.type === 'local' && c.root ? ` · ${ico('folder')} ${esc(c.root)}` : ''}</div>
-          <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan">${ico('refresh')} Rescan folder</button>` : ''}</div></div></div>
-      ${c.sections.map((s, si) => { const sd = s.lessons.filter(l => isDone(c.id, l.id)).length; const open = openSecs.has(s.id);
-        return `<div class="card section ${open ? 'open' : ''} ${sd === s.lessons.length ? 'cleared' : ''}" data-sec="${s.id}">
-          <div class="sec-h" data-toggle="${s.id}"><span class="arrow">${ico('back')}</span><b>${si + 1}. ${esc(s.title)}</b><small>${sd}/${s.lessons.length}</small></div>
-          <div class="pbar" style="margin:0 16px 10px"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
-          <div class="lessons">${s.lessons.map(l => `<div class="lesson ${isDone(c.id, l.id) ? 'done' : ''}" data-l="${l.id}">
-            <button class="chk" data-chk="${c.id}|${l.id}">${isDone(c.id, l.id) ? ico('check') : ''}</button>
-            <span class="tt ${c.type === 'local' && l.path && 'showDirectoryPicker' in window ? 'playable' : ''}" data-video="${c.id}|${l.id}">${esc(l.title)}</span>
-            <span class="xp">+${lessonXP(l)}</span><span class="dur">${fmtDur(l.dur)}</span></div>`).join('')}</div></div>`; }).join('')}`;
+    const p = st.per[c.id]; if (!c.sections.length) return go('courses');
+    if (curSec[c.id] == null) { const n = nextLesson(c); curSec[c.id] = n ? c.sections.indexOf(n.s) : 0; }
+    const si = curSec[c.id] = Math.min(curSec[c.id], c.sections.length - 1), s = c.sections[si], sd = s.lessons.filter(l => isDone(c.id, l.id)).length;
+    v.innerHTML = `<div class="page cpage">
+      <div class="cside">
+        <div class="phead"><button class="btn ghost small" data-act="back">${ico('back')} Back</button><span class="spacer"></span><button class="btn ghost small" data-act="edit">${ico('edit')} Edit</button>${c.type === 'local' && 'showDirectoryPicker' in window ? `<button class="btn ghost small" data-act="rescan" title="Rescan folder">${ico('refresh')}</button>` : ''}</div>
+        <section class="scene">${sceneTag('c-' + c.id, p.pct)}<div class="scene-text"><p class="kicker">${p.complete ? 'Summit reached' : 'Course progress'}</p><h1>${Math.round(p.pct * 100)}%</h1></div></section>
+        <div class="cinfo"><h2>${esc(c.title)}</h2><div class="hint">${p.done} of ${p.total} lessons · ${c.sections.length} section${c.sections.length === 1 ? '' : 's'}${p.secs ? ` · ${fmtHours(p.secsDone)} of ${fmtHours(p.secs)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">Open course ${ico('link-out')}</a>` : ''}</div></div>
+      </div>
+      <div class="cmain card">
+        <div class="trail">${c.sections.map((x, i) => { const dn = x.lessons.every(l => isDone(c.id, l.id)); return `<button class="node ${i === si ? 'on' : ''} ${dn ? 'clr' : ''}" data-secgo="${i}" title="${i + 1}. ${esc(x.title)}" aria-label="Section ${i + 1}"></button>`; }).join('')}</div>
+        <div class="sbar"><button class="pg" data-secstep="-1" ${si ? '' : 'disabled'} aria-label="Previous section">${ico('back')}</button>
+          <div class="st"><small>Section ${si + 1} of ${c.sections.length}</small><b title="${esc(s.title)}">${esc(s.title)}</b></div>
+          <span class="sc ${sd === s.lessons.length ? 'clr' : ''}">${sd}/${s.lessons.length}</span>
+          <button class="pg fwd" data-secstep="1" ${si < c.sections.length - 1 ? '' : 'disabled'} aria-label="Next section">${ico('back')}</button></div>
+        <div class="pbar"><i style="width:${sd / s.lessons.length * 100}%"></i></div>
+        <div class="fill lgrid"></div><div id="pgSlot" class="pgfoot"></div>
+      </div></div>`;
+    const key = 'l-' + c.id + '-' + si, r = paged($('.lgrid', v), s.lessons.map(l => lessonRow(c, l)), key, 320, 38, 0); $('#pgSlot').innerHTML = pager(key, r.n, r.p);
   } else if (tab === 'trophies') {
-    const got = ACH.filter(a => a[4](st)).length;
-    v.innerHTML = `<h2>Achievements <span class="sub">${got}/${ACH.length}</span></h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
-      ${ACH.map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}"><span class="ic">${ico(a[1])}</span><b>${a[2]}</b><small>${a[3]}</small></div>`).join('')}</div>
-      <h2>Ranks</h2><div class="card hint">${RANKS.map((r, i) => `<span style="${st.lvl.rank === r ? 'color:var(--ice);font-weight:600' : ''}">Level ${i * 5 + 1}: ${r}</span>`).join(' · ')}</div>`;
+    const got = ACH.filter(a => a[4](st)).length, nextR = RANKS[Math.min(RANKS.length - 1, RANKS.indexOf(st.lvl.rank) + 1)];
+    v.innerHTML = `<div class="page"><div class="phead"><h2>Achievements <span class="sub">${got}/${ACH.length}</span></h2><span class="spacer"></span>
+      <span class="hint">Rank <b style="color:var(--ice)">${st.lvl.rank}</b>${nextR !== st.lvl.rank ? ` · next: ${nextR} at level ${(RANKS.indexOf(nextR)) * 5 + 1}` : ''}</span></div><div class="fill tgrid"></div></div>`;
+    fitAll(ACH.map(a => `<div class="card trophy ${a[4](st) ? 'got' : 'locked'}" title="${a[3]}"><span class="ic">${ico(a[1])}</span><b>${a[2]}</b><small>${a[3]}</small></div>`), $('.tgrid', v), 1.3, 60, 10);
   } else if (tab === 'settings') {
     const last = +localStorage.getItem('joera.lastSync');
-    v.innerHTML = `<h2>Settings</h2>
-      <div class="card"><label>Your name</label><input type="text" id="setName" value="${esc(S.profile.name)}">
+    v.innerHTML = `<div class="page"><div class="phead"><h2>Settings</h2></div><div class="fill sgrid">
+      <div class="card"><h3>Profile</h3><label>Your name</label><input type="text" id="setName" value="${esc(S.profile.name)}">
         <label>Daily XP goal</label><input type="number" id="setGoal" min="10" step="10" value="${S.profile.dailyGoal}">
-        <label><input type="checkbox" id="setMute" ${FX.muted ? 'checked' : ''}> Mute sounds</label>
-        <div class="row" style="margin-top:12px"><button class="btn" data-act="saveSettings">Save</button></div></div>
-      <h2>App</h2>
-      <div class="card"><div class="hint">${Install.standalone() ? 'JoEra is running as a standalone app.' : Install.evt ? 'Install JoEra as an app: it gets its own icon and window without the browser bar, and updates itself.' : 'If the install button is not showing: open the browser menu (⋮) and choose Install app or Add to Home screen.'}</div>
-        ${Install.evt && !Install.standalone() ? `<div class="row" style="margin-top:12px"><button class="btn" data-act="install">${ico('download')} Install app</button></div>` : ''}</div>
-      <h2>Google Drive</h2>
-      <div class="card"><div class="hint">Your data is saved to <b>My Drive / claude / JoEra / joera-data.json</b> and merges automatically between desktop and phone.<br>Last sync: ${last ? new Date(last).toLocaleString('en-GB') : 'never'}</div>
+        <label class="inline"><input type="checkbox" id="setMute" ${FX.muted ? 'checked' : ''}> Mute sounds</label>
+        <div class="row"><button class="btn small" data-act="saveSettings">Save</button></div></div>
+      <div class="card"><h3>Google Drive</h3><div class="hint">Saved to <b>My Drive / claude / JoEra</b>, merged between desktop and phone.<br>Last sync: ${last ? new Date(last).toLocaleString('en-GB') : 'never'}</div>
         <label>OAuth Client ID</label><input type="text" id="setClient" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" value="${esc(Sync.clientId())}">
-        <div class="row" style="margin-top:12px"><button class="btn" data-act="connect">${ico('sync')} Connect and sync now</button></div></div>
-      <h2>Backup</h2>
-      <div class="card row"><button class="btn ghost" data-act="export">${ico('download')} Export JSON</button><button class="btn ghost" data-act="import">${ico('upload')} Import JSON</button></div>`;
+        <div class="row"><button class="btn small" data-act="connect">${ico('sync')} Sync now</button></div></div>
+      <div class="card"><h3>App</h3><div class="hint">${Install.standalone() ? 'JoEra is running as a standalone app.' : Install.evt ? 'Install JoEra to give it its own icon and window.' : 'To install: browser menu (⋮) → Install app.'}</div>
+        ${Install.evt && !Install.standalone() ? `<div class="row"><button class="btn small" data-act="install">${ico('download')} Install app</button></div>` : ''}</div>
+      <div class="card"><h3>Backup</h3><div class="hint">A JSON copy of everything, to keep or to move.</div><div class="row"><button class="btn ghost small" data-act="export">${ico('download')} Export</button><button class="btn ghost small" data-act="import">${ico('upload')} Import</button></div></div>
+    </div></div>`;
   }
   mountScenes();
-  if (keep) scrollTo({ top: y });
+  // safety net: if a page still doesn't fit (very small windows), shrink it instead of scrolling
+  const over = v.scrollHeight / v.clientHeight; if (over > 1.01) v.style.zoom = Math.max(.5, 1 / over);
 }
+let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => render(), 120); });
 
 /* ---------------- Modals ---------------- */
 function modal(html, wide) { $('#modalCard').className = 'modal-card' + (wide ? ' wide' : ''); $('#modalCard').innerHTML = html; $('#modal').hidden = false; }
@@ -490,12 +512,14 @@ async function rescan(c) {
 
 /* ---------------- Events ---------------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-toggle],[data-mode],[data-video],[data-emoji]'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-mode],[data-video],[data-emoji]'); if (!t) return;
   const d = t.dataset; const c = S.courses.find(x => x.id === openCourse);
   if (d.tab) go(d.tab);
   else if (d.chk || d.play) { const [cid, lid] = (d.chk || d.play).split('|'); toggleLesson(cid, lid, e); const row = $(`[data-l="${lid}"]`); row?.classList.add('just'); }
   else if (d.open) go('course', d.open);
-  else if (d.toggle) { openSecs.has(d.toggle) ? openSecs.delete(d.toggle) : openSecs.add(d.toggle); t.parentElement.classList.toggle('open'); }
+  else if (d.page) { const [k, dd] = d.page.split('|'); pages[k] = Math.max(0, (pages[k] || 0) + +dd); render(); }
+  else if (d.secgo) { curSec[openCourse] = +d.secgo; render(); }
+  else if (d.secstep) { curSec[openCourse] = Math.max(0, (curSec[openCourse] || 0) + +d.secstep); render(); }
   else if (d.mode) addCourseModal(d.mode);
   else if (d.video) { if (t.classList.contains('playable')) playLesson(...d.video.split('|')); }
   else if (d.emoji) { $$('[data-emoji]').forEach(b => b.style.borderColor = ''); t.style.borderColor = 'var(--gold)'; $('#modalCard').dataset.emoji = d.emoji; }
@@ -504,7 +528,7 @@ document.addEventListener('click', async e => {
     case 'close': closeModal(); break;
     case 'pick': pickFolder(); break;
     case 'create': createCourse(); break;
-    case 'back': openSecs.clear(); go('courses'); break;
+    case 'back': go('courses'); break;
     case 'edit': editModal(c); break;
     case 'rescan': rescan(c); break;
     case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;

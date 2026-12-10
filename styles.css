@@ -8,12 +8,12 @@
   --haze:radial-gradient(ellipse 90% 55% at 50% -10%,#1A47B8 0%,#0A1F63 35%,transparent 70%);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;height:100%;overflow:hidden}
 /* app feel: no visible scrollbars anywhere; wheel, touch and keys still scroll */
 html,*{scrollbar-width:none}
 ::-webkit-scrollbar{width:0;height:0}
 body{background:var(--haze),linear-gradient(#071746,#030820 70%);background-color:var(--abyss);background-attachment:fixed;
-  color:var(--text);font-family:var(--f-ar);font-weight:400;overflow-x:hidden;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  color:var(--text);font-family:var(--f-ar);font-weight:400;display:flex;flex-direction:column}
 #bgPlexus{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 button{font-family:inherit;color:inherit;cursor:pointer}
@@ -23,7 +23,7 @@ input,textarea,select{font-family:inherit}
 .lvl-num,.xp,.stat b,.pct,.ring span,.lv,.dur,.goal span,.floater,.heat,.hud-rank small{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
 /* HUD */
-.hud{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;
+.hud{position:relative;flex:none;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(5,14,50,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--edge)}
 .hud-left{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
 .lvl-badge{width:40px;height:40px;flex:none;display:grid;place-items:center;transform:rotate(45deg);margin:4px;
@@ -54,7 +54,7 @@ input,textarea,select{font-family:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Layout */
-main{max-width:1100px;margin:0 auto;padding:18px 16px;position:relative;z-index:1}
+main{flex:1;min-height:0;width:100%;max-width:1320px;margin:0 auto;padding:16px 18px;position:relative;z-index:1;display:flex;flex-direction:column;overflow:hidden;container:main/size}
 h2{display:flex;align-items:center;gap:10px;font-weight:400;font-size:18px;color:var(--text);margin:28px 0 12px}
 h2::before{content:"";width:24px;height:1px;background:var(--glow);position:relative;flex:none;box-shadow:0 0 6px var(--glow)}
 h2 .sub,.sub{color:var(--muted);font-size:13px;font-weight:400}
@@ -159,7 +159,7 @@ h2 .sub,.sub{color:var(--muted);font-size:13px;font-weight:400}
 .trophy.got .ic{filter:drop-shadow(0 0 8px var(--glow))}
 
 /* Tabs */
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
+.tabs{position:relative;flex:none;z-index:30;display:flex;justify-content:space-around;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
   background:rgba(4,12,44,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--edge)}
 .tabs button{flex:1;max-width:160px;position:relative;background:none;border:0;padding:8px 6px 10px;color:var(--muted);font-weight:400;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s}
 .tabs button .ico{font-size:20px}
@@ -215,7 +215,7 @@ video{width:100%;border-radius:3px;background:#000;max-height:70vh}
 
 /* Responsive */
 @media(max-width:640px){
-  main{padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+  main{padding:12px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .stat:nth-child(odd){border-inline-start:0}
   .stat:nth-child(n+3){border-top:1px solid var(--edge)}
@@ -230,3 +230,91 @@ h2{font-weight:400}
 .ccard h3,.next b,.sec-h b{font-weight:400}
 .stat b,.ccard .pct{font-weight:200}
 .hint,.meta,small,label{font-family:var(--f-ar)}
+
+/* ---------- fit-to-window pages (no scrolling) ---------- */
+.page{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.page h2{margin:0}
+.phead{display:flex;align-items:center;gap:10px;flex:none;min-height:34px}
+.fill{flex:1;min-height:0}
+.card.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.card.empty .ico{color:var(--glow)}
+.pager{display:flex;align-items:center;gap:8px;font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.pg{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--edge);border-radius:3px;background:transparent;color:var(--text);padding:0}
+.pg:hover:not(:disabled){border-color:var(--edge-hi);color:var(--ice)}
+.pg:disabled{opacity:.3;cursor:default}
+.pg.fwd .ico{transform:scaleX(-1)}
+
+/* home: mountain + stats on top, next lesson + activity below */
+.home{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(240px,28%);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"hero stats" "next heat"}
+.home .scene{grid-area:hero;height:auto;min-height:0}
+.home .stats{grid-area:stats;margin:0;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border:1px solid var(--edge);border-radius:4px;background:var(--panel)}
+.home .stat{display:flex;flex-direction:column;justify-content:center;border:0}
+.home .stat:nth-child(even){border-inline-start:1px solid var(--edge)}
+.home .stat:nth-child(n+3){border-top:1px solid var(--edge)}
+.home .stat b{font-size:clamp(24px,5cqh,40px)}
+.nextwrap{grid-area:next;min-width:0;display:flex;flex-direction:column;gap:8px}
+.nextrow{display:grid;column-gap:12px}
+.nextwrap .card.empty{flex-direction:row;padding:14px 16px;justify-content:space-between;color:var(--muted)}
+.heatwrap{grid-area:heat;min-width:0;display:flex;flex-direction:column;gap:8px}
+.heatwrap .card{padding:12px}
+.heat{overflow:hidden;justify-content:end;padding:2px}
+@container main (max-width:780px){
+  .home{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"hero" "stats" "next"}
+  .home .stats{grid-template-columns:repeat(4,1fr);grid-template-rows:auto}
+  .home .stat{padding:10px 4px}.home .stat b{font-size:22px}
+  .home .stat:nth-child(n+3){border-top:0}.home .stat+.stat{border-inline-start:1px solid var(--edge)}
+  .heatwrap{display:none}
+}
+
+/* courses */
+.cgrid{display:grid;gap:14px}
+.cgrid .ccard{display:flex;flex-direction:column;min-height:0}
+.cgrid .ccard canvas.peak{flex:1;min-height:50px;height:auto}
+.cgrid .ccard h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* course: mountain + info on one side, sections and lessons on the other */
+.cpage{display:grid;gap:14px;grid-template-columns:minmax(260px,34%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.cside{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.cside .scene{flex:1;height:auto;min-height:110px}
+.cinfo h2{font-size:18px;margin-bottom:4px}
+.cinfo h2::before{display:none}
+.cinfo a{color:var(--glow)}
+.cmain{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;padding:14px 16px}
+.trail{display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative;padding:6px 2px;flex:none}
+.trail::before{content:"";position:absolute;left:4px;right:4px;top:50%;height:1px;background:linear-gradient(to right,var(--line),rgba(120,170,255,.25))}
+.node{position:relative;flex:0 1 12px;min-width:5px;aspect-ratio:1;max-width:12px;border-radius:50%;border:1px solid var(--edge-hi);background:var(--abyss);padding:0}
+.node.clr{background:var(--done);border-color:var(--done);box-shadow:0 0 8px rgba(169,238,255,.6)}
+.node.on{transform:scale(1.5);border-color:var(--ice);box-shadow:0 0 0 3px rgba(120,180,255,.25),0 0 12px var(--glow)}
+.node:hover{border-color:var(--ice)}
+.sbar{display:flex;align-items:center;gap:12px;flex:none}
+.sbar .st{flex:1;min-width:0}
+.sbar .st small{display:block;color:var(--muted);font-size:12px}
+.sbar .st b{display:block;font-family:var(--f-num);font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar .sc{font-family:var(--f-num);color:var(--muted);font-size:13px}.sbar .sc.clr{color:var(--done)}
+.cmain>.pbar{margin:0;flex:none}
+.lgrid{display:grid;column-gap:22px;align-content:stretch}
+.lgrid .lesson{padding:0 4px;min-height:0;border-bottom:1px solid rgba(120,170,255,.08)}
+.lgrid .lesson .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgfoot{display:flex;justify-content:center;flex:none}
+.pgfoot:empty{display:none}
+@container main (max-width:780px){
+  .cpage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .cside .scene{flex:none;height:clamp(110px,22cqh,200px)}
+  .cside .scene-text h1{font-size:26px}
+  .cinfo .hint{display:none}
+}
+
+/* trophies: all 22 always visible, details fade away when tiles get small */
+.tgrid{display:grid;gap:10px}
+.tgrid .trophy{min-height:0;min-width:0;justify-content:center;padding:8px;overflow:hidden;container-type:size}
+.tgrid .trophy .ic{font-size:clamp(18px,30cqmin,34px);margin-bottom:4px}
+.tgrid .trophy b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@container (max-height:96px){.tgrid .trophy small{display:none}}
+@container (max-height:60px){.tgrid .trophy .ic{display:none}}
+
+/* settings */
+.sgrid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.sgrid h3{margin:0 0 6px;font-weight:400;font-size:16px}
+.sgrid .row{margin-top:12px}
+.sgrid label.inline{display:flex;gap:8px;align-items:center}
+@container main (max-width:780px){.sgrid{grid-template-columns:minmax(0,1fr);gap:10px}.sgrid .card{padding:12px 14px}.sgrid label{margin-top:8px}}
