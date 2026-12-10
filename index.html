@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;600&family=Montserrat:wght@200;300;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=Montserrat:wght@200;300;500;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -21,28 +21,28 @@
   <div class="hud-left">
     <div class="lvl-badge" id="lvlBadge"><span class="lvl-num" id="lvlNum">1</span></div>
     <div class="hud-xp">
-      <div class="hud-rank"><span id="rankName">مبتدئ</span> <small id="xpText" dir="ltr">0 / 100 XP</small></div>
+      <div class="hud-rank"><span id="rankName">Rookie</span> <small id="xpText">0 / 100 XP</small></div>
       <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
     </div>
   </div>
   <div class="hud-right">
-    <div class="chip streak" id="streakChip" title="الستريك"><svg class="ico" aria-hidden="true"><use href="#i-flame"/></svg><b id="streakNum">0</b></div>
-    <div class="goal" title="هدف اليوم">
+    <div class="chip streak" id="streakChip" title="Streak"><svg class="ico" aria-hidden="true"><use href="#i-flame"/></svg><b id="streakNum">0</b></div>
+    <div class="goal" title="Today's goal">
       <svg viewBox="0 0 36 36"><circle class="goal-bg" cx="18" cy="18" r="15"/><circle class="goal-fg" id="goalRing" cx="18" cy="18" r="15"/></svg>
       <span id="goalText">0</span>
     </div>
-    <button class="chip" id="installBtn" title="ثبّت JoEra كتطبيق" hidden><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
-    <button class="chip sync" id="syncBtn" title="مزامنة مع Google Drive"><span id="syncIcon"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></span></button>
+    <button class="chip" id="installBtn" title="Install JoEra as an app" hidden><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
+    <button class="chip sync" id="syncBtn" title="Sync with Google Drive"><span id="syncIcon"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg></span></button>
   </div>
 </header>
 
 <main id="view"></main>
 
 <nav class="tabs">
-  <button data-tab="home" class="active"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
-  <button data-tab="courses"><svg class="ico" aria-hidden="true"><use href="#i-courses"/></svg><span>الكورسات</span></button>
-  <button data-tab="trophies"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span>الإنجازات</span></button>
-  <button data-tab="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span></button>
+  <button data-tab="home" class="active"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
+  <button data-tab="courses"><svg class="ico" aria-hidden="true"><use href="#i-courses"/></svg><span>Courses</span></button>
+  <button data-tab="trophies"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg><span>Trophies</span></button>
+  <button data-tab="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
 </nav>
 
 <div class="modal" id="modal" hidden><div class="modal-card" id="modalCard"></div></div>

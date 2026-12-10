@@ -1,9 +1,9 @@
 {
   "name": "JoEra",
   "short_name": "JoEra",
-  "description": "متتبع تقدم الكورسات بشكل لعبة",
-  "dir": "rtl",
-  "lang": "ar",
+  "description": "Your course progress as a mountain climb",
+  "dir": "ltr",
+  "lang": "en",
   "id": "/joera/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

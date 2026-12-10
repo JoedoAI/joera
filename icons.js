@@ -24,7 +24,7 @@
     download: '<path d="M12 3 V15"/><path d="M7 10 L12 15 L17 10"/><path d="M4 20 H20"/>',
     upload: '<path d="M12 15 V3"/><path d="M7 8 L12 3 L17 8"/><path d="M4 20 H20"/>',
     plus: '<path d="M12 5 V19 M5 12 H19"/>',
-    back: '<path d="M4 12 H19"/><path d="M13 6 L19 12 L13 18"/>',
+    back: '<path d="M20 12 H5"/><path d="M11 6 L5 12 L11 18"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7 V12 L15 14"/>',
     key: '<circle cx="8" cy="12" r="4"/><path d="M12 12 H21"/><path d="M17 12 V15"/><path d="M20 12 V14"/>',
     crown: '<path d="M3 8 L7 13 L12 6 L17 13 L21 8 L19 18 H5 Z"/>',

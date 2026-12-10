@@ -93,6 +93,9 @@ const Plexus = (() => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!r.width || !r.height) return false;
       W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const R = rng(R0); geo = (opt.shape === 'arrows' ? arrows : mountain)(W, H, R);
+      if (document.documentElement.dir !== 'rtl') { // text sits on the left in LTR, so the mountain moves right
+        const f = p => { p[0] = W - p[0]; }; geo.P.forEach(f); geo.path?.forEach(f); if (geo.peak) f(geo.peak); geo.heads?.forEach(f); geo.light = W - geo.light;
+      }
       nodes = geo.P.map(([x, y], i) => { const a = R() * Math.PI * 2, d = 60 + R() * Math.max(W, H) * .6; return { tx: x, ty: y, sx: opt.shape === 'arrows' ? x : x + Math.cos(a) * d, sy: opt.shape === 'arrows' ? y + H * .9 : y + Math.sin(a) * d * .6, x, y, ph: R() * 6.28, delay: opt.shape === 'arrows' ? (Math.abs(x - W / 2) / W) * 700 : R() * 500, tw: R() < .12 }; });
       const seen = new Set(); edges = [];
       for (const [a, b, c] of geo.tris) for (const [u, v] of [[a, b], [b, c], [c, a]]) { const k = u < v ? u + '_' + v : v + '_' + u; if (!seen.has(k)) { seen.add(k); edges.push([u, v]); } }
