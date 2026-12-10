@@ -78,10 +78,20 @@ const openApp = () => chrome.tabs.create({ url: APP });
     <div class="row"><button id="send">Send to JoEra</button><button class="ghost" id="open">Open JoEra</button></div><div id="msg" class="muted"></div>`);
   document.getElementById('open').onclick = openApp;
   document.getElementById('send').onclick = async () => {
-    const { pending = [] } = await chrome.storage.local.get('pending');
-    pending.push({ ...res, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now() });
-    await chrome.storage.local.set({ pending });
+    const item = { ...res, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now() };
     document.getElementById('send').disabled = true;
-    document.getElementById('msg').innerHTML = '<span class="ok">Sent.</span> It opens in JoEra right away if JoEra is open, otherwise the next time you open it.';
+    // JoEra already open (tab or installed app window): hand it the course straight away and bring it to the front
+    const tabs = await chrome.tabs.query({ url: [APP + '*', 'http://localhost:5173/*'] });
+    let delivered = false;
+    for (const t of tabs) {
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: t.id }, func: p => window.postMessage({ joera: 'import', payload: p }, location.origin), args: [item] });
+        if (!delivered) { delivered = true; chrome.windows.update(t.windowId, { focused: true }); chrome.tabs.update(t.id, { active: true }); }
+      } catch (e) {}
+    }
+    if (delivered) return (document.getElementById('msg').innerHTML = '<span class="ok">Sent to JoEra.</span>');
+    const { pending = [] } = await chrome.storage.local.get('pending');
+    pending.push(item); await chrome.storage.local.set({ pending });
+    document.getElementById('msg').innerHTML = '<span class="ok">Saved.</span> JoEra is not open: it will appear the next time you open JoEra.';
   };
 })();
