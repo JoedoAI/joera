@@ -134,7 +134,7 @@ const FX = {
     for (const p of P) { g.globalAlpha = Math.min(1, p.life / 30); g.fillStyle = p.c; g.shadowColor = '#78B4FF'; g.shadowBlur = 8; g.beginPath(); g.arc(p.x, p.y, p.s * .35, 0, 6.28); g.fill(); } g.globalAlpha = 1; g.shadowBlur = 0;
     this.raf = this.parts.length ? requestAnimationFrame(() => this.loop()) : (g.clearRect(0, 0, cv.width, cv.height), 0);
   },
-  float(x, y, text) { const el = document.createElement('div'); el.className = 'floater'; el.textContent = text; el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1200); },
+  float(x, y, text) { const el = document.createElement('div'); el.className = 'floater'; el.textContent = text; el.style.left = x / (window.UI_ZOOM || 1) + 'px'; el.style.top = y / (window.UI_ZOOM || 1) + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1200); },
 };
 function toast(ic, title, sub = '') { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<span class="ic">${ico(ic)}</span><div>${esc(title)}<small>${esc(sub)}</small></div>`; $('#toasts').append(el); setTimeout(() => el.remove(), 3700); }
 function levelUp(lvl) {

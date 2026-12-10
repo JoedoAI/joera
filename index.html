@@ -11,6 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@200;300;400;600&display=swap">
 <link rel="stylesheet" href="styles.css">
+<script>
+/* Scale the whole UI with the window (desktop only), like an app, instead of overflowing into a scroll. */
+(function fit() {
+  const w = innerWidth, h = innerHeight, z = w < 700 ? 1 : Math.max(.55, Math.min(1, w / 1500, h / 980));
+  document.documentElement.style.zoom = z; window.UI_ZOOM = z;
+  if (!fit.on) { fit.on = 1; addEventListener('resize', fit); }
+})();
+</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
