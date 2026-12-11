@@ -561,17 +561,104 @@ function editModal(c) {
     <div class="row" style="margin-top:14px"><button class="btn" data-act="saveEdit">Save</button><button class="btn ghost" data-act="close">Cancel</button><span class="spacer"></span><button class="btn danger small" data-act="delete">${ico('trash')} Delete</button></div>`);
   $('#modalCard').dataset.emoji = c.emoji;
 }
+/* ---------------- In-app player: subtitles next to the video, keyboard control, resume ---------------- */
+const SUB_EXT = /\.(srt|vtt|ass|ssa)$/i;
+function decodeText(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^﻿/, ''); }
+  catch { return new TextDecoder('windows-1256').decode(buf); } // older Arabic subtitle files
+}
+function toVTT(text, ext) {
+  text = text.replace(/\r\n?/g, '\n');
+  if (ext === 'vtt') return text;
+  if (ext === 'srt') return 'WEBVTT\n\n' + text.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2').replace(/^\d+\n(?=\d{1,2}:\d{2}:\d{2}\.)/gm, '');
+  // .ass / .ssa: read the Dialogue lines of [Events]
+  const lines = text.split('\n'); let fmt = null; const out = ['WEBVTT', ''];
+  const t = v => { const [h, m, sc] = v.trim().split(':'); const [s0, cs = '0'] = sc.split('.'); return `${h.padStart(2, '0')}:${m}:${s0.padStart(2, '0')}.${(cs + '00').slice(0, 3)}`; };
+  for (const l of lines) {
+    if (/^Format:/i.test(l) && !fmt) { const f = l.slice(7).split(',').map(x => x.trim().toLowerCase()); if (f.includes('text')) fmt = f; }
+    else if (/^Dialogue:/i.test(l) && fmt) {
+      const parts = l.slice(9).split(','); const txt = parts.slice(fmt.length - 1).join(',');
+      const st = parts[fmt.indexOf('start')], en = parts[fmt.indexOf('end')];
+      const clean = txt.replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').trim(); if (clean) out.push(`${t(st)} --> ${t(en)}`, clean, '');
+    }
+  }
+  return out.join('\n');
+}
+async function findSubtitles(dir, videoName) {
+  const base = videoName.replace(/\.[^.]+$/, '').toLowerCase(); const found = [];
+  const scan = async (d, inSubFolder) => {
+    for await (const [name, h] of d.entries()) {
+      if (h.kind === 'directory') { if (!inSubFolder && /^(subs?|subtitles?|ترجم)/i.test(name)) await scan(h, true); continue; }
+      if (!SUB_EXT.test(name)) continue;
+      const stem = name.replace(SUB_EXT, ''), low = stem.toLowerCase();
+      if (low !== base && !low.startsWith(base + '.') && !low.startsWith(base + '_') && !(inSubFolder && low.includes(base))) continue;
+      const ext = name.match(SUB_EXT)[1].toLowerCase();
+      const vtt = toVTT(decodeText(await (await h.getFile()).arrayBuffer()), ext);
+      const tag = stem.slice(base.length).replace(/^[._\s-]+/, '');
+      found.push({ label: tag || ext.toUpperCase(), lang: /^[a-z]{2,3}$/i.test(tag) ? tag : '', url: URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })) });
+    }
+  };
+  await scan(dir, false);
+  return found.sort((a, b) => (b.lang === 'ar') - (a.lang === 'ar'));
+}
+const POS_KEY = 'joera.pos';
+const getPos = k => (JSON.parse(localStorage.getItem(POS_KEY) || '{}')[k] || 0);
+function setPos(k, v) { const m = JSON.parse(localStorage.getItem(POS_KEY) || '{}'); if (v) m[k] = Math.round(v); else delete m[k]; localStorage.setItem(POS_KEY, JSON.stringify(m)); }
+const Player = {
+  osdT: 0,
+  v: () => $('#modalCard video'),
+  osd(text) { const o = $('#modalCard .osd'); if (!o) return; o.textContent = text; o.classList.add('on'); clearTimeout(this.osdT); this.osdT = setTimeout(() => o.classList.remove('on'), 900); },
+  seek(d) { const v = this.v(); v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d)); this.osd(`${d > 0 ? '+' : '−'}${Math.abs(d)}s  ·  ${fmtClock(v.currentTime)}`); },
+  subs() {
+    const tr = [...this.v().textTracks]; if (!tr.length) return this.osd('No subtitles found');
+    const i = tr.findIndex(t => t.mode === 'showing'); tr.forEach(t => t.mode = 'disabled');
+    const n = i + 1 < tr.length ? i + 1 : -1; if (n >= 0) tr[n].mode = 'showing';
+    this.osd(n >= 0 ? `Subtitles: ${tr[n].label}` : 'Subtitles off');
+  },
+  key(e) {
+    const v = this.v(); if (!v || $('#modal').hidden || e.target.matches('input,textarea')) return;
+    const k = e.key, big = e.shiftKey || e.ctrlKey; let ok = true;
+    if (k === 'ArrowRight') this.seek(big ? 30 : 5);
+    else if (k === 'ArrowLeft') this.seek(big ? -30 : -5);
+    else if (k === 'l' || k === 'L') this.seek(10);
+    else if (k === 'j' || k === 'J') this.seek(-10);
+    else if (k === ' ' || k === 'k' || k === 'K') { v.paused ? v.play() : v.pause(); this.osd(v.paused ? 'Paused' : 'Play'); }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { v.muted = false; v.volume = Math.max(0, Math.min(1, v.volume + (k === 'ArrowUp' ? .05 : -.05))); this.osd(`Volume ${Math.round(v.volume * 100)}%`); }
+    else if (k === 'm' || k === 'M') { v.muted = !v.muted; this.osd(v.muted ? 'Muted' : 'Sound on'); }
+    else if (k === 'f' || k === 'F' || k === 'Enter') { const w = $('#modalCard .vwrap'); document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen(); }
+    else if (k === 'c' || k === 'C' || k === 's' || k === 'S') this.subs();
+    else if (k === '>' || k === '.' || k === ']') { v.playbackRate = Math.min(3, +(v.playbackRate + .25).toFixed(2)); this.osd(`Speed ${v.playbackRate}×`); }
+    else if (k === '<' || k === ',' || k === '[') { v.playbackRate = Math.max(.25, +(v.playbackRate - .25).toFixed(2)); this.osd(`Speed ${v.playbackRate}×`); }
+    else if (k === 'Backspace' || k === '=') { v.playbackRate = 1; this.osd('Speed 1×'); }
+    else if (/^[0-9]$/.test(k) && v.duration) { v.currentTime = v.duration * (+k / 10); this.osd(fmtClock(v.currentTime)); }
+    else ok = false;
+    if (ok) { e.preventDefault(); e.stopPropagation(); }
+  },
+};
+const fmtClock = s => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+document.addEventListener('keydown', e => Player.key(e), true);
+
 async function playLesson(cid, lid) {
   const c = S.courses.find(x => x.id === cid); const l = c?.sections.flatMap(s => s.lessons).find(x => x.id === lid); if (!l?.path) return;
   const h = await getDirHandle(cid); if (!h) return toast('folder', 'Folder access needed', 'Press "Rescan folder" and pick it again');
   try {
     let d = h; const parts = l.path.split('/'); const name = parts.pop(); for (const p of parts) d = await d.getDirectoryHandle(p);
     const file = await (await d.getFileHandle(name)).getFile(); const url = URL.createObjectURL(file);
-    modal(`<h3>${esc(l.title)}</h3><video src="${url}" controls autoplay></video><div class="hint" style="margin-top:8px">Marked as done automatically at 90%</div>
-      <div class="row" style="margin-top:10px"><button class="btn" data-act="markPlayed">${ico('check')} Mark as done</button><button class="btn ghost" data-act="close">Close</button></div>`, true);
-    const v = $('#modalCard video'); let marked = false;
-    $('#modalCard').dataset.key = cid + '|' + lid;
-    v.ontimeupdate = () => { if (!marked && v.duration && v.currentTime / v.duration >= .9) { marked = true; toggleLesson(cid, lid, null, true); } };
+    const subs = await findSubtitles(d, name).catch(() => []);
+    modal(`<h3>${esc(l.title)}</h3>
+      <div class="vwrap"><video src="${url}" controls autoplay crossorigin="anonymous">${subs.map((s, i) => `<track kind="subtitles" src="${s.url}" label="${esc(s.label)}" ${s.lang ? `srclang="${esc(s.lang)}"` : ''} ${i === 0 ? 'default' : ''}>`).join('')}</video><div class="osd"></div></div>
+      <div class="keys"><span><b>← →</b> 5s</span><span><b>Shift</b> 30s</span><span><b>Space</b> play</span><span><b>↑ ↓</b> volume</span><span><b>F</b> full screen</span><span><b>C</b> subtitles${subs.length ? ` (${subs.length})` : ' (none)'}</span><span><b>&lt; &gt;</b> speed</span></div>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="markPlayed">${ico('check')} Mark as done</button><button class="btn ghost" data-act="close">Close</button><span class="spacer"></span><span class="hint">Marked as done automatically at 90%</span></div>`, true);
+    const v = Player.v(); let marked = false, lastSave = 0; const key = cid + '|' + lid;
+    $('#modalCard').dataset.key = key;
+    v.focus();
+    v.onloadedmetadata = () => { const p = getPos(key); if (p > 10 && p < v.duration - 15) { v.currentTime = p; Player.osd(`Resumed at ${fmtClock(p)}`); } if (subs.length) [...v.textTracks].forEach((t, i) => t.mode = i === 0 ? 'showing' : 'disabled'); };
+    v.ontimeupdate = () => {
+      if (Math.abs(v.currentTime - lastSave) > 5) { lastSave = v.currentTime; setPos(key, v.currentTime); }
+      if (!marked && v.duration && v.currentTime / v.duration >= .9) { marked = true; toggleLesson(cid, lid, null, true); }
+    };
+    v.onended = () => setPos(key, 0);
+    v.addEventListener('emptied', () => subs.forEach(s => URL.revokeObjectURL(s.url)), { once: true });
   } catch (e) { toast('alert', 'Video not found', e.message); }
 }
 /* Open a lesson in Windows' own media player through the joera: link (see opener/). */
