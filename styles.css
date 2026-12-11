@@ -455,3 +455,9 @@ h1,h2,h3,.sec-h b,.ccard h3,.next b,.levelup h1,.hero h1{font-weight:600}
 .ccard .cdel svg{width:16px;height:16px}
 @media (hover:none){.ccard .cdel{opacity:.85}}
 .btn.danger-ghost:hover{color:#FF8A9A;border-color:rgba(255,120,140,.5)}
+/* open-in-player button + clickable toasts */
+.lesson .lplay{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--edge);background:transparent;color:var(--glow);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.lesson .lplay svg{width:14px;height:14px}
+.lesson .lplay:hover{background:rgba(78,146,255,.18);color:var(--ice);border-color:rgba(120,180,255,.5)}
+.toast.act{cursor:pointer;pointer-events:auto;border-color:rgba(120,180,255,.5)}
+.toast.act:hover{background:rgba(30,60,140,.9)}

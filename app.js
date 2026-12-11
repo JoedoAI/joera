@@ -136,7 +136,7 @@ const FX = {
   },
   float(x, y, text) { const el = document.createElement('div'); el.className = 'floater'; el.textContent = text; el.style.left = x / (window.UI_ZOOM || 1) + 'px'; el.style.top = y / (window.UI_ZOOM || 1) + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1200); },
 };
-function toast(ic, title, sub = '') { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<span class="ic">${ico(ic)}</span><div>${esc(title)}<small>${esc(sub)}</small></div>`; $('#toasts').append(el); setTimeout(() => el.remove(), 3700); }
+function toast(ic, title, sub = '', onClick) { const el = document.createElement('div'); el.className = 'toast' + (onClick ? ' act' : ''); el.innerHTML = `<span class="ic">${ico(ic)}</span><div>${esc(title)}<small>${esc(sub)}</small></div>`; if (onClick) el.onclick = () => { el.remove(); onClick(); }; $('#toasts').append(el); setTimeout(() => el.remove(), onClick ? 15000 : 3700); }
 function levelUp(lvl) {
   FX.fanfare(); FX.rain(); $('#lvlBadge').classList.add('pop'); setTimeout(() => $('#lvlBadge').classList.remove('pop'), 800);
   const el = document.createElement('div'); el.className = 'levelup';
@@ -372,10 +372,11 @@ function fitAll(items, el, ratio = 1.4, minH = 56, gap = 10) { // choose the gri
   const tw = Math.min((W - gap * (best.cols - 1)) / best.cols, 230), th = Math.min((H - gap * (best.rows - 1)) / best.rows, 150);
   el.style.gridTemplateColumns = `repeat(${best.cols},${tw}px)`; el.style.gridTemplateRows = `repeat(${best.rows},${th}px)`; el.innerHTML = items.join('');
 }
+const IS_PC = !matchMedia('(pointer: coarse)').matches && /Windows/.test(navigator.userAgent);
 const lessonRow = (c, l) => `<div class="lesson ${isDone(c.id, l.id) ? 'done' : ''}" data-l="${l.id}">
   <button class="chk" data-chk="${c.id}|${l.id}" aria-label="Mark as done">${isDone(c.id, l.id) ? ico('check') : ''}</button>
   <span class="tt ${c.type === 'local' && l.path && 'showDirectoryPicker' in window ? 'playable' : ''}" data-video="${c.id}|${l.id}" title="${esc(l.title)}">${esc(l.title)}</span>
-  <span class="xp">+${lessonXP(l)}</span><span class="dur">${fmtDur(l.dur)}</span></div>`;
+  ${c.type === 'local' && l.path && IS_PC ? `<button class="lplay" data-ext="${c.id}|${l.id}" title="Open in your media player" aria-label="Play ${esc(l.title)}">${ico('play')}</button>` : ''}<span class="xp">+${lessonXP(l)}</span><span class="dur">${fmtDur(l.dur)}</span></div>`;
 
 function render() {
   const st = stats(), v = $('#view'); v.style.zoom = '';
@@ -556,6 +557,7 @@ function importGo() {
 function editModal(c) {
   modal(`<h3>Edit course</h3><label>Name</label><input type="text" id="eTitle" value="${esc(c.title)}">
     <label>Link</label><input type="url" id="eUrl" dir="ltr" value="${esc(c.url || '')}">
+    ${c.type === 'local' ? `<label>Folder on this PC</label><input type="text" id="eDisk" dir="ltr" placeholder="D:\\Courses\\${esc(c.root || 'My course')}" value="${esc(c.diskPath || '')}"><div class="hint">Optional. The play button finds the folder by itself; set this only if it can't.</div>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="saveEdit">Save</button><button class="btn ghost" data-act="close">Cancel</button><span class="spacer"></span><button class="btn danger small" data-act="delete">${ico('trash')} Delete</button></div>`);
   $('#modalCard').dataset.emoji = c.emoji;
 }
@@ -572,19 +574,63 @@ async function playLesson(cid, lid) {
     v.ontimeupdate = () => { if (!marked && v.duration && v.currentTime / v.duration >= .9) { marked = true; toggleLesson(cid, lid, null, true); } };
   } catch (e) { toast('alert', 'Video not found', e.message); }
 }
+/* Open a lesson in Windows' own media player through the joera: link (see opener/). */
+function openExternal(cid, lid) {
+  const c = S.courses.find(x => x.id === cid); const l = c?.sections.flatMap(s => s.lessons).find(x => x.id === lid); if (!l?.path) return;
+  const q = new URLSearchParams({ name: c.root || '', path: l.path }); if (c.diskPath) q.set('root', c.diskPath);
+  const a = document.createElement('a'); a.href = 'joera:open?' + q.toString().replace(/\+/g, '%20'); a.click();
+  toast('play', 'Opening in your player', l.title);
+}
+
+/* Re-read a course folder: new videos are added, removed ones dropped. Lesson ids come from the file path, so progress is kept. */
+async function scanCourse(c, h, quiet) {
+  const entries = await walkHandle(h);
+  const old = new Map(c.sections.flatMap(s => s.lessons).map(l => [l.path, l]));
+  const fresh = entries.filter(e => !old.get(e.path)?.dur);
+  entries.forEach(e => { const o = old.get(e.path); if (o?.dur) e.dur = o.dur; });
+  await readDurations(fresh);
+  const paths = entries.map(e => e.path).sort().join('|'), before = [...old.keys()].sort().join('|');
+  const added = entries.filter(e => !old.has(e.path)).length, removed = [...old.keys()].filter(p => !entries.some(e => e.path === p)).length;
+  if (paths !== before || h.name !== c.root) { c.sections = buildSections(entries); c.root = h.name; c.updatedAt = now(); save(); }
+  if (!quiet || added || removed) toast('refresh', added || removed ? `${c.title}: ${added ? added + ' new' : ''}${added && removed ? ', ' : ''}${removed ? removed + ' removed' : ''}` : 'Course is up to date', `${entries.length} video${entries.length === 1 ? '' : 's'}`);
+  return added || removed;
+}
 async function rescan(c) {
   try {
-    const h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); toast('refresh', 'Scanning folder...');
-    const entries = await walkHandle(h); await readDurations(entries);
-    c.sections = buildSections(entries); c.root = h.name; c.updatedAt = now(); await IDB.set('dir:' + c.id, h); save(); render(true); toast('refresh', 'Course updated', `${entries.length} video${entries.length === 1 ? '' : 's'}`);
+    let h = await getDirHandle(c.id);
+    if (!h) { h = await showDirectoryPicker({ id: 'joera', mode: 'read' }); await IDB.set('dir:' + c.id, h); }
+    toast('refresh', 'Scanning folder...'); await scanCourse(c, h); render(true);
   } catch (e) { if (e.name !== 'AbortError') toast('alert', e.message); }
 }
+/* On open: refresh every local course folder this PC can still read. Folders that need a click are listed in one prompt. */
+const AutoScan = {
+  need: [],
+  async run() {
+    if (!('showDirectoryPicker' in window)) return;
+    let changed = false; this.need = [];
+    for (const c of liveCourses().filter(c => c.type === 'local')) {
+      const h = await IDB.get('dir:' + c.id).catch(() => null); if (!h) continue;
+      try {
+        const st = await h.queryPermission({ mode: 'read' });
+        if (st === 'granted') changed = (await scanCourse(c, h, true)) || changed; else this.need.push(c);
+      } catch { /* folder moved or deleted */ }
+    }
+    if (changed) render(true);
+    if (this.need.length) toast('folder', `Refresh ${this.need.length} course folder${this.need.length === 1 ? '' : 's'}?`, 'Click here to let JoEra look for new videos', () => this.grant());
+  },
+  async grant() {
+    let changed = false;
+    for (const c of this.need) { try { const h = await getDirHandle(c.id, true); if (h) changed = (await scanCourse(c, h, true)) || changed; } catch {} }
+    this.need = []; if (changed) render(true); else toast('check', 'Course folders are up to date');
+  },
+};
 
 /* ---------------- Events ---------------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-del],[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-secdone],[data-mode],[data-video],[data-emoji]'); if (!t) return;
+  const t = e.target.closest('[data-ext],[data-del],[data-tab],[data-open],[data-act],[data-chk],[data-play],[data-page],[data-secgo],[data-secstep],[data-secdone],[data-mode],[data-video],[data-emoji]'); if (!t) return;
   const d = t.dataset; const c = S.courses.find(x => x.id === openCourse);
-  if (d.del) deleteCourse(d.del);
+  if (d.ext) openExternal(...d.ext.split('|'));
+  else if (d.del) deleteCourse(d.del);
   else if (d.tab) go(d.tab);
   else if (d.chk || d.play) { const [cid, lid] = (d.chk || d.play).split('|'); toggleLesson(cid, lid, e); const row = $(`[data-l="${lid}"]`); row?.classList.add('just'); }
   else if (d.open) go('course', d.open);
@@ -606,7 +652,7 @@ document.addEventListener('click', async e => {
       if (confirm(all ? 'Mark every lesson in this course as not done?' : `Mark all ${ids.length} lessons in "${c.title}" as done?`)) setLessons(c.id, ids, !all, e); break; }
     case 'edit': editModal(c); break;
     case 'rescan': rescan(c); break;
-    case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;
+    case 'saveEdit': c.title = $('#eTitle').value.trim() || c.title; c.url = $('#eUrl').value.trim(); if ($('#eDisk')) c.diskPath = $('#eDisk').value.trim().replace(/[\\/]+$/, ''); c.emoji = $('#modalCard').dataset.emoji; c.updatedAt = now(); save(); closeModal(); render(true); break;
     case 'delete': closeModal(); deleteCourse(c.id); break;
     case 'markPlayed': { const [cid, lid] = $('#modalCard').dataset.key.split('|'); closeModal(); toggleLesson(cid, lid, e, true); break; }
     case 'saveSettings': S.profile = { name: $('#setName').value.trim() || 'Jo', dailyGoal: Math.max(10, +$('#setGoal').value || 60), t: now() }; FX.muted = $('#setMute').checked; localStorage.setItem('joera.mute', FX.muted ? '1' : '0'); save(); renderHUD(); toast('check', 'Saved'); break;
@@ -633,6 +679,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------------- Boot ---------------- */
 renderHUD(); render();
+setTimeout(() => AutoScan.run(), 600);
 Sync.status('off', Sync.clientId() ? 'Click to sync' : 'Drive not connected');
 if (localStorage.getItem('joera.linked')) window.addEventListener('load', () => setTimeout(() => Sync.run(false), 800));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
