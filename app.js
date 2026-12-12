@@ -391,6 +391,7 @@ function render() {
         <div class="pbar"><i style="width:${st.lvl.rest / st.lvl.need * 100}%"></i></div>
         <div class="goalblock"><div class="goal big"><svg viewBox="0 0 36 36"><circle class="goal-bg" cx="18" cy="18" r="15"/><circle class="goal-fg" cx="18" cy="18" r="15" style="stroke-dashoffset:${94.25 * (1 - Math.min(1, st.today / S.profile.dailyGoal))}"/></svg><span>${Math.round(Math.min(1, st.today / S.profile.dailyGoal) * 100)}%</span></div>
           <div><small>Today</small><b>${st.today} <em>/ ${S.profile.dailyGoal} XP</em></b><small>${st.streak ? `${st.streak}-day streak` : 'Start a streak today'}</small></div></div>
+        ${liveCourses().length ? `<div class="mycourses"><small>Your courses</small>${liveCourses().map(c => [c, st.per[c.id]]).filter(([, p]) => p.total).sort((x, y) => (y[1].complete ? -1 : y[1].pct) - (x[1].complete ? -1 : x[1].pct)).slice(0, 4).map(([c, p]) => `<div class="mc clickable" data-open="${c.id}"><span>${esc(c.title)}</span><b>${Math.round(p.pct * 100)}%</b><div class="pbar"><i style="width:${p.pct * 100}%"></i></div></div>`).join('')}</div>` : ''}
         <dl class="kv"><div><dt>Total XP</dt><dd>${st.xp}</dd></div><div><dt>Lessons done</dt><dd>${st.lessons}</dd></div><div><dt>Time learned</dt><dd>${fmtHours(st.secs)}</dd></div><div><dt>Best streak</dt><dd>${st.best} <em>day${st.best === 1 ? '' : 's'}</em></dd></div></dl>
       </aside>
       <div class="nextwrap"><h2>Pick up where you left off ${active.length > 1 ? `<span class="sub">${active.length} active</span>` : ''}</h2>

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#071746">
 <title>JoEra</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-any-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -19,7 +19,7 @@
   if (!app || matchMedia('(pointer: coarse)').matches || sessionStorage.getItem('joera.sized')) return;
   sessionStorage.setItem('joera.sized', '1');
   try {
-    const W = Math.min(888, screen.availWidth), H = Math.min(996, screen.availHeight);
+    const W = Math.min(1316, screen.availWidth), H = Math.min(986, screen.availHeight);
     resizeTo(W, H); moveTo(Math.round(screen.availLeft + (screen.availWidth - W) / 2), Math.round(screen.availTop + (screen.availHeight - H) / 2));
   } catch (e) {}
 })();
